@@ -1,25 +1,25 @@
-import type { Response } from "express";
-import { ticketService } from "../services/TicketService.js";
-import { AppDataSource } from "../config/database.js";
-import { User, UserRole } from "../entities/User.js";
-import type { AuthRequest } from "../middlewares/AuthMiddleware.js";
-import { UnauthorizedError, NotFoundError, BusinessRuleError } from "../errors/AppError.js";
+import type { Response } from 'express';
+import { ticketService } from '../services/TicketService.js';
+import { AppDataSource } from '../config/database.js';
+import { User, UserRole } from '../entities/User.js';
+import type { AuthRequest } from '../middlewares/AuthMiddleware.js';
+import { UnauthorizedError, NotFoundError, BusinessRuleError } from '../errors/AppError.js';
 import {
   createTicketSchema,
   changeStatusSchema,
   updatePrioritySchema,
   addCommentSchema,
-  assignTicketSchema
-} from "../validations/TicketValidation.js";
+  assignTicketSchema,
+} from '../validations/TicketValidation.js';
 
 /**
  * Helper para obtener la entidad User desde la base de datos
  */
 const getUserEntity = async (req: AuthRequest): Promise<User> => {
-  if (!req.user) throw new UnauthorizedError("No autenticado");
+  if (!req.user) throw new UnauthorizedError('No autenticado');
   const userRepository = AppDataSource.getRepository(User);
   const user = await userRepository.findOneBy({ id: req.user.userId });
-  if (!user) throw new NotFoundError("Usuario");
+  if (!user) throw new NotFoundError('Usuario');
   return user;
 };
 
@@ -43,7 +43,7 @@ export const getTicket = async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
   const user = await getUserEntity(req);
   const ticket = await ticketService.getTicketById(Number(id), user);
-  if (!ticket) throw new NotFoundError("Ticket");
+  if (!ticket) throw new NotFoundError('Ticket');
   res.json(ticket);
 };
 
@@ -79,7 +79,7 @@ export const assignTicket = async (req: AuthRequest, res: Response) => {
   const userRepository = AppDataSource.getRepository(User);
   const agent = await userRepository.findOneBy({ id: validatedData.agentId });
   if (!agent || agent.role !== UserRole.AGENT) {
-    throw new BusinessRuleError("Solo se puede asignar tickets a usuarios con rol AGENTE");
+    throw new BusinessRuleError('Solo se puede asignar tickets a usuarios con rol AGENTE');
   }
 
   const ticket = await ticketService.assignTicket(Number(id), agent, admin);

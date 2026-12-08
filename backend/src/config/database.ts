@@ -1,13 +1,13 @@
-import "dotenv/config";
-import { DataSource } from "typeorm";
-import { User } from "../entities/User.js";
-import { Ticket } from "../entities/Ticket.js";
-import { TicketComment } from "../entities/TicketComment.js";
-import { TicketHistory } from "../entities/TicketHistory.js";
-import { TicketSubscriber } from "../subscribers/TicketSubscriber.js";
+import 'dotenv/config';
+import { DataSource } from 'typeorm';
+import { User } from '../entities/User.js';
+import { Ticket } from '../entities/Ticket.js';
+import { TicketComment } from '../entities/TicketComment.js';
+import { TicketHistory } from '../entities/TicketHistory.js';
+import { TicketSubscriber } from '../subscribers/TicketSubscriber.js';
 
 export const AppDataSource = new DataSource({
-  type: "postgres",
+  type: 'postgres',
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT),
   username: process.env.DB_USER,
@@ -16,6 +16,6 @@ export const AppDataSource = new DataSource({
   synchronize: true,
   logging: true,
   entities: [User, Ticket, TicketComment, TicketHistory],
-  migrations: ["src/migrations/*.ts"],
-  subscribers: [TicketSubscriber]
+  migrations: ['src/migrations/*.ts'],
+  subscribers: [TicketSubscriber],
 });
