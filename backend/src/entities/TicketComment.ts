@@ -21,10 +21,10 @@ export class TicketComment {
   @IsBoolean({ message: 'El campo isInternal debe ser booleano' })
   isInternal!: boolean;
 
-  @ManyToOne('User', (user: any) => user.comments)
+  @ManyToOne('User', (user: User) => user.comments)
   author!: Relation<User>;
 
-  @ManyToOne('Ticket', (ticket: any) => ticket.comments)
+  @ManyToOne('Ticket', (ticket: Ticket) => ticket.comments)
   ticket!: Relation<Ticket>;
 
   @CreateDateColumn()

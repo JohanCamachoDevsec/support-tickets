@@ -64,16 +64,16 @@ export class Ticket {
   @IsEnum(TicketPriority, { message: 'Prioridad no válida' })
   priority!: TicketPriority;
 
-  @ManyToOne('User', (user: any) => user.createdTickets)
+  @ManyToOne('User', (user: User) => user.createdTickets)
   createdBy!: Relation<User>; // 👈
 
-  @ManyToOne('User', (user: any) => user.assignedTickets, { nullable: true })
+  @ManyToOne('User', (user: User) => user.assignedTickets, { nullable: true })
   assignedTo!: Relation<User> | null; // 👈
 
-  @OneToMany('TicketComment', (comment: any) => comment.ticket)
+  @OneToMany('TicketComment', (comment: TicketComment) => comment.ticket)
   comments!: Relation<TicketComment[]>; // 👈
 
-  @OneToMany('TicketHistory', (history: any) => history.ticket)
+  @OneToMany('TicketHistory', (history: TicketHistory) => history.ticket)
   history!: Relation<TicketHistory[]>; // 👈
 
   @CreateDateColumn()

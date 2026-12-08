@@ -56,10 +56,10 @@ export class User {
   @OneToMany(() => Ticket, (ticket) => ticket.assignedTo)
   assignedTickets!: Ticket[];
 
-  @OneToMany('TicketComment', (comment: any) => comment.author)
+  @OneToMany('TicketComment', (comment: TicketComment) => comment.author)
   comments!: Relation<TicketComment[]>;
 
-  @OneToMany('TicketHistory', (history: any) => history.changedBy)
+  @OneToMany('TicketHistory', (history: TicketHistory) => history.changedBy)
   historyActions!: Relation<TicketHistory[]>;
 
   @CreateDateColumn()

@@ -4,14 +4,14 @@
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly code: string;
-  public readonly details?: any;
+  public readonly details?: unknown;
   public readonly timestamp: string;
 
   constructor(
     message: string,
     statusCode: number = 500,
     code: string = 'INTERNAL_SERVER_ERROR',
-    details?: any,
+    details?: unknown,
   ) {
     super(message);
     this.statusCode = statusCode;
@@ -74,9 +74,9 @@ export class BusinessRuleError extends AppError {
  * Oculta detalles sensibles del error original.
  */
 export class DatabaseError extends AppError {
-  public readonly originalError?: any;
+  public readonly originalError?: unknown;
 
-  constructor(originalError?: any) {
+  constructor(originalError?: unknown) {
     super('Ocurrió un error inesperado en la base de datos.', 500, 'DATABASE_ERROR');
     this.originalError = originalError;
   }

@@ -6,7 +6,7 @@ import { AppError } from '../errors/AppError.js';
  * Middleware centralizado para el manejo de errores en la aplicación.
  * Captura errores lanzados desde cualquier punto y responde con un formato consistente.
  */
-export const errorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
+export const errorHandler = (err: unknown, req: Request, res: Response, next: NextFunction) => {
   // Logueamos el stack tracé en consola para depuración
   console.error(`[ERROR] [${new Date().toISOString()}] ${req.method} ${req.url}`);
   console.error(err);

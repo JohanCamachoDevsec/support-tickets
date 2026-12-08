@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import * as authController from '../controllers/AuthController.js';
-import { authenticate, authorize } from '../middlewares/AuthMiddleware.js';
-import { UserRole } from '../entities/User.js';
+import { authenticate } from '../middlewares/AuthMiddleware.js';
 
 const router = Router();
 

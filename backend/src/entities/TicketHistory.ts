@@ -23,10 +23,10 @@ export class TicketHistory {
   @Column({ type: 'varchar', nullable: true })
   newValue!: string;
 
-  @ManyToOne('User', (user: any) => user.historyActions) // 👈 string
+  @ManyToOne('User', (user: User) => user.historyActions) // 👈 string
   changedBy!: Relation<User>; // 👈 Relation<>
 
-  @ManyToOne('Ticket', (ticket: any) => ticket.history) // 👈 string
+  @ManyToOne('Ticket', (ticket: Ticket) => ticket.history) // 👈 string
   ticket!: Relation<Ticket>; // 👈 Relation<>
 
   @CreateDateColumn()

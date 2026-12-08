@@ -25,7 +25,7 @@ export class TicketHistoryController {
     const ticket = await ticketService.getTicketById(ticketId, {
       id: req.user.userId,
       role: req.user.role,
-    } as any);
+    });
 
     if (!ticket) {
       throw new NotFoundError('Ticket');

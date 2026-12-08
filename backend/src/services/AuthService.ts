@@ -11,7 +11,14 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your_secret_key';
  * @param body Datos del usuario (email, name, password)
  * @returns El usuario creado y un token JWT
  */
-export async function register(body: any) {
+export interface RegisterInput {
+  email: string;
+  password: string;
+  name: string;
+  role?: UserRole;
+}
+
+export async function register(body: RegisterInput) {
   const userRepository = AppDataSource.getRepository(User);
   const { email, password, name, role } = body;
 

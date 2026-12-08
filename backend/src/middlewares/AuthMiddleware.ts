@@ -1,11 +1,18 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { UnauthorizedError, ForbiddenError } from '../errors/AppError.js';
+import type { UserRole } from '../entities/User.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your_secret_key';
 
+export interface AuthTokenPayload {
+  userId: number;
+  email: string;
+  role: UserRole;
+}
+
 export interface AuthRequest extends Request {
-  user?: { userId: number; email: string; role: string };
+  user?: AuthTokenPayload;
 }
 
 /**
@@ -20,7 +27,7 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
   const token = authHeader.split(' ')[1];
 
   try {
-    req.user = jwt.verify(token, JWT_SECRET) as { userId: number; email: string; role: string };
+    req.user = jwt.verify(token, JWT_SECRET) as AuthTokenPayload;
     next();
   } catch {
     throw new UnauthorizedError('Token inválido');

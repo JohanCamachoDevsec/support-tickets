@@ -1,6 +1,5 @@
 import { AppDataSource } from '../config/database.js';
 import { TicketHistory } from '../entities/TicketHistory.js';
-import { UserRole } from '../entities/User.js';
 import type { Repository, FindManyOptions } from 'typeorm';
 import { Between, Like } from 'typeorm';
 

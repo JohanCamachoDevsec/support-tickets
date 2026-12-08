@@ -61,7 +61,7 @@ export class TicketService {
   /**
    * Los usuarios CLIENT solo pueden ver sus propios tickets.
    */
-  async getTicketById(id: number, user: User): Promise<Ticket | null> {
+  async getTicketById(id: number, user: Pick<User, 'id' | 'role'>): Promise<Ticket | null> {
     const ticket = await this.repository.findOne({
       where: { id },
       relations: [
