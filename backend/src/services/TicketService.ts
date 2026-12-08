@@ -1,9 +1,9 @@
-import { AppDataSource } from "../config/database.js";
-import { Ticket, TicketStatus, TicketPriority } from "../entities/Ticket.js";
-import { TicketComment } from "../entities/TicketComment.js";
-import { User, UserRole } from "../entities/User.js";
-import type { Repository, FindManyOptions } from "typeorm";
-import { ForbiddenError, NotFoundError, BusinessRuleError } from "../errors/AppError.js";
+import { AppDataSource } from '../config/database.js';
+import { Ticket, TicketStatus, TicketPriority } from '../entities/Ticket.js';
+import { TicketComment } from '../entities/TicketComment.js';
+import { User, UserRole } from '../entities/User.js';
+import type { Repository, FindManyOptions } from 'typeorm';
+import { ForbiddenError, NotFoundError, BusinessRuleError } from '../errors/AppError.js';
 
 /**
  * Servicio encargado de gestionar la lógica de negocio de los Tickets.
@@ -26,11 +26,14 @@ export class TicketService {
    * @param creator Usuario que reporta el ticket (CLIENT o ADMIN)
    * @returns El ticket persistido en la base de datos
    */
-  async createTicket(data: { title: string; description: string; priority: TicketPriority }, creator: User): Promise<Ticket> {
+  async createTicket(
+    data: { title: string; description: string; priority: TicketPriority },
+    creator: User,
+  ): Promise<Ticket> {
     const ticket = this.repository.create({
       ...data,
       createdBy: creator,
-      status: TicketStatus.OPEN
+      status: TicketStatus.OPEN,
     });
 
     return await this.repository.save(ticket);
@@ -44,7 +47,7 @@ export class TicketService {
    */
   async getAllTickets(user: User): Promise<Ticket[]> {
     const queryOptions: FindManyOptions<Ticket> = {
-      relations: ["createdBy", "assignedTo"]
+      relations: ['createdBy', 'assignedTo'],
     };
 
     // Aplicar filtrado
@@ -61,19 +64,26 @@ export class TicketService {
   async getTicketById(id: number, user: User): Promise<Ticket | null> {
     const ticket = await this.repository.findOne({
       where: { id },
-      relations: ["createdBy", "assignedTo", "comments", "comments.author", "history", "history.changedBy"]
+      relations: [
+        'createdBy',
+        'assignedTo',
+        'comments',
+        'comments.author',
+        'history',
+        'history.changedBy',
+      ],
     });
 
     if (!ticket) return null;
 
     //  Validar propiedad para CLIENT
     if (user.role === UserRole.CLIENT && ticket.createdBy.id !== user.id) {
-      throw new ForbiddenError("No tienes permisos para ver este ticket.");
+      throw new ForbiddenError('No tienes permisos para ver este ticket.');
     }
 
     // Filtrar comentarios internos si es CLIENT
     if (user.role === UserRole.CLIENT && ticket.comments) {
-      ticket.comments = ticket.comments.filter(comment => !comment.isInternal);
+      ticket.comments = ticket.comments.filter((comment) => !comment.isInternal);
     }
 
     return ticket;
@@ -90,29 +100,32 @@ export class TicketService {
   async changeStatus(ticketId: number, nextStatus: TicketStatus, user: User): Promise<Ticket> {
     const ticket = await this.repository.findOne({
       where: { id: ticketId },
-      relations: ["createdBy"]
+      relations: ['createdBy'],
     });
 
     if (!ticket) {
-      throw new NotFoundError("Ticket");
+      throw new NotFoundError('Ticket');
     }
 
     //  Validaciones de rol para cambio de estado
     if (user.role === UserRole.CLIENT) {
       // Un cliente solo actúa sobre sus propios tickets
       if (ticket.createdBy.id !== user.id) {
-        throw new ForbiddenError("No puedes modificar tickets de otros usuarios.");
+        throw new ForbiddenError('No puedes modificar tickets de otros usuarios.');
       }
 
       // Un cliente solo puede reabrir un ticket cerrado
       if (nextStatus !== TicketStatus.REOPENED) {
-        throw new BusinessRuleError("Los clientes solo pueden reabrir tickets.");
+        throw new BusinessRuleError('Los clientes solo pueden reabrir tickets.');
       }
     }
 
     // Los AGENTES y ADMINS pueden cambiar estados, pero validamos la máquina de estados.
     if (!this.isValidTransition(ticket.status, nextStatus)) {
-      throw new BusinessRuleError(`Intento ilegal de cambiar de ${ticket.status} a ${nextStatus}.`, "INVALID_STATUS_TRANSITION");
+      throw new BusinessRuleError(
+        `Intento ilegal de cambiar de ${ticket.status} a ${nextStatus}.`,
+        'INVALID_STATUS_TRANSITION',
+      );
     }
 
     // Aplicar cambio y metadatos de auditoría
@@ -128,10 +141,10 @@ export class TicketService {
    */
   async updatePriority(ticketId: number, newPriority: TicketPriority, user: User): Promise<Ticket> {
     const ticket = await this.repository.findOne({ where: { id: ticketId } });
-    if (!ticket) throw new NotFoundError("Ticket");
+    if (!ticket) throw new NotFoundError('Ticket');
 
     if (user.role === UserRole.CLIENT) {
-      throw new ForbiddenError("Los clientes no pueden cambiar la prioridad.");
+      throw new ForbiddenError('Los clientes no pueden cambiar la prioridad.');
     }
 
     ticket.priority = newPriority;
@@ -146,10 +159,10 @@ export class TicketService {
    */
   async assignTicket(ticketId: number, agent: User, admin: User): Promise<Ticket> {
     const ticket = await this.repository.findOne({ where: { id: ticketId } });
-    if (!ticket) throw new NotFoundError("Ticket");
+    if (!ticket) throw new NotFoundError('Ticket');
 
     if (admin.role !== UserRole.ADMIN) {
-      throw new ForbiddenError("Solo los administradores pueden asignar tickets.");
+      throw new ForbiddenError('Solo los administradores pueden asignar tickets.');
     }
 
     ticket.assignedTo = agent;
@@ -167,33 +180,38 @@ export class TicketService {
    * @param data Contenido y flag de privacidad del comentario
    * @param user Usuario que realiza el comentario
    */
-  async addComment(ticketId: number, data: { content: string; isInternal?: boolean }, user: User): Promise<TicketComment> {
+  async addComment(
+    ticketId: number,
+    data: { content: string; isInternal?: boolean },
+    user: User,
+  ): Promise<TicketComment> {
     const ticket = await this.repository.findOne({
       where: { id: ticketId },
-      relations: ["createdBy"]
+      relations: ['createdBy'],
     });
 
     if (!ticket) {
-      throw new NotFoundError("Ticket");
+      throw new NotFoundError('Ticket');
     }
 
     // Validar propiedad para CLIENT
     if (user.role === UserRole.CLIENT && ticket.createdBy.id !== user.id) {
-      throw new ForbiddenError("No puedes comentar en tickets ajenos.");
+      throw new ForbiddenError('No puedes comentar en tickets ajenos.');
     }
 
     const commentRepository = AppDataSource.getRepository(TicketComment);
 
     // Regla de Negocio: Solo personal de soporte (AGENT/ADMIN) puede crear comentarios internos.
-    const isInternal = (user.role === UserRole.AGENT || user.role === UserRole.ADMIN)
-      ? (data.isInternal ?? false)
-      : false;
+    const isInternal =
+      user.role === UserRole.AGENT || user.role === UserRole.ADMIN
+        ? (data.isInternal ?? false)
+        : false;
 
     const comment = commentRepository.create({
       content: data.content,
       isInternal,
       author: user,
-      ticket: ticket
+      ticket: ticket,
     });
 
     return await commentRepository.save(comment);
@@ -207,7 +225,7 @@ export class TicketService {
     [TicketStatus.OPEN]: [TicketStatus.IN_PROGRESS],
     [TicketStatus.IN_PROGRESS]: [TicketStatus.CLOSED],
     [TicketStatus.CLOSED]: [TicketStatus.REOPENED],
-    [TicketStatus.REOPENED]: [TicketStatus.IN_PROGRESS, TicketStatus.CLOSED]
+    [TicketStatus.REOPENED]: [TicketStatus.IN_PROGRESS, TicketStatus.CLOSED],
   };
 
   /**

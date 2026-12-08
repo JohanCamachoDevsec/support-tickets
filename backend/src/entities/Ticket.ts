@@ -1,28 +1,34 @@
 import {
-  Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, OneToMany,
-  type Relation
-} from "typeorm";
-import { IsEnum, IsNotEmpty } from "class-validator";
-import type { User } from "./User.js";
-import type { TicketComment } from "./TicketComment.js";
-import type { TicketHistory } from "./TicketHistory.js";
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  OneToMany,
+  type Relation,
+} from 'typeorm';
+import { IsEnum, IsNotEmpty } from 'class-validator';
+import type { User } from './User.js';
+import type { TicketComment } from './TicketComment.js';
+import type { TicketHistory } from './TicketHistory.js';
 /**
  * Estados posibles.
  */
 export enum TicketStatus {
-  OPEN = "OPEN",
-  IN_PROGRESS = "IN_PROGRESS",
-  CLOSED = "CLOSED",
-  REOPENED = "REOPENED"
+  OPEN = 'OPEN',
+  IN_PROGRESS = 'IN_PROGRESS',
+  CLOSED = 'CLOSED',
+  REOPENED = 'REOPENED',
 }
 
 /**
  * Prioridades posibles.
  */
 export enum TicketPriority {
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH"
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
 }
 
 /**
@@ -34,41 +40,41 @@ export class Ticket {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @Column({ type: "varchar" })
-  @IsNotEmpty({ message: "El título es obligatorio" })
+  @Column({ type: 'varchar' })
+  @IsNotEmpty({ message: 'El título es obligatorio' })
   title!: string;
 
-  @Column("text")
-  @IsNotEmpty({ message: "La descripción es obligatoria" })
+  @Column('text')
+  @IsNotEmpty({ message: 'La descripción es obligatoria' })
   description!: string;
 
   @Column({
-    type: "enum",
+    type: 'enum',
     enum: TicketStatus,
-    default: TicketStatus.OPEN
+    default: TicketStatus.OPEN,
   })
-  @IsEnum(TicketStatus, { message: "Estado no válido" })
+  @IsEnum(TicketStatus, { message: 'Estado no válido' })
   status!: TicketStatus;
 
   @Column({
-    type: "enum",
+    type: 'enum',
     enum: TicketPriority,
-    default: TicketPriority.MEDIUM
+    default: TicketPriority.MEDIUM,
   })
-  @IsEnum(TicketPriority, { message: "Prioridad no válida" })
+  @IsEnum(TicketPriority, { message: 'Prioridad no válida' })
   priority!: TicketPriority;
 
-  @ManyToOne("User", (user: any) => user.createdTickets)
-  createdBy!: Relation<User>;        // 👈
+  @ManyToOne('User', (user: any) => user.createdTickets)
+  createdBy!: Relation<User>; // 👈
 
-  @ManyToOne("User", (user: any) => user.assignedTickets, { nullable: true })
+  @ManyToOne('User', (user: any) => user.assignedTickets, { nullable: true })
   assignedTo!: Relation<User> | null; // 👈
 
-  @OneToMany("TicketComment", (comment: any) => comment.ticket)
+  @OneToMany('TicketComment', (comment: any) => comment.ticket)
   comments!: Relation<TicketComment[]>; // 👈
 
-  @OneToMany("TicketHistory", (history: any) => history.ticket)
-  history!: Relation<TicketHistory[]>;  // 👈
+  @OneToMany('TicketHistory', (history: any) => history.ticket)
+  history!: Relation<TicketHistory[]>; // 👈
 
   @CreateDateColumn()
   createdAt!: Date;
@@ -80,5 +86,4 @@ export class Ticket {
    * Propiedad para pasar el usuario que realiza el cambio al TicketSubscriber.
    */
   updatedBy?: User;
-
 }

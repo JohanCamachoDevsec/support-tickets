@@ -1,7 +1,7 @@
-import { Router } from "express";
-import { ticketHistoryController } from "../controllers/TicketHistoryController.js";
-import { authenticate, authorize } from "../middlewares/AuthMiddleware.js";
-import { UserRole } from "../entities/User.js";
+import { Router } from 'express';
+import { ticketHistoryController } from '../controllers/TicketHistoryController.js';
+import { authenticate, authorize } from '../middlewares/AuthMiddleware.js';
+import { UserRole } from '../entities/User.js';
 
 const router = Router();
 
@@ -14,6 +14,6 @@ router.use(authorize([UserRole.ADMIN]));
 /**
  * Consulta de auditoría global.
  */
-router.get("/", ticketHistoryController.getGlobalAudit);
+router.get('/', ticketHistoryController.getGlobalAudit);
 
 export default router;

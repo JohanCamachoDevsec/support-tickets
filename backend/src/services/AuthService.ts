@@ -27,17 +27,15 @@ export async function register(body: any) {
     email,
     name,
     password: hashedPassword,
-    role: role || UserRole.CLIENT
+    role: role || UserRole.CLIENT,
   });
 
   await userRepository.save(user);
 
   // Generar token JWT
-  const token = jwt.sign(
-    { userId: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
-    { expiresIn: '12h' }
-  );
+  const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, JWT_SECRET, {
+    expiresIn: '12h',
+  });
 
   return { user: { id: user.id, name: user.name, email: user.email, role: user.role }, token };
 }
@@ -51,7 +49,8 @@ export async function register(body: any) {
 export async function login(email: string, password: string) {
   const userRepository = AppDataSource.getRepository(User);
   // Buscamos al usuario incluyendo el campo password (que tiene select: false)
-  const user = await userRepository.createQueryBuilder('user')
+  const user = await userRepository
+    .createQueryBuilder('user')
     .addSelect('user.password')
     .where('user.email = :email', { email })
     .getOne();
@@ -66,15 +65,13 @@ export async function login(email: string, password: string) {
   }
 
   // Generar token JWT con payload enriquecido para roles
-  const token = jwt.sign(
-    { userId: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
-    { expiresIn: '24h' }
-  );
+  const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, JWT_SECRET, {
+    expiresIn: '24h',
+  });
 
   return {
     user: { id: user.id, name: user.name, email: user.email, role: user.role },
-    token
+    token,
   };
 }
 
@@ -91,4 +88,3 @@ export async function getUserById(userId: number) {
   }
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
-

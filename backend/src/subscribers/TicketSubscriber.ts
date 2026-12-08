@@ -1,6 +1,6 @@
-import { type EntitySubscriberInterface,  EventSubscriber, type UpdateEvent } from "typeorm";
-import { Ticket } from "../entities/Ticket.js";
-import { TicketHistory } from "../entities/TicketHistory.js";
+import { type EntitySubscriberInterface, EventSubscriber, type UpdateEvent } from 'typeorm';
+import { Ticket } from '../entities/Ticket.js';
+import { TicketHistory } from '../entities/TicketHistory.js';
 
 /**
  * Suscriptor para registrar cambios de estado y prioridad en un historial.
@@ -19,12 +19,14 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
     const changes: TicketHistory[] = [];
 
     if (entity.status !== undefined && entity.status !== databaseEntity.status) {
-      changes.push(this.createHistoryEntry(event, "status", databaseEntity.status, entity.status));
+      changes.push(this.createHistoryEntry(event, 'status', databaseEntity.status, entity.status));
     }
 
     // Comparamos la prioridad
     if (entity.priority !== undefined && entity.priority !== databaseEntity.priority) {
-      changes.push(this.createHistoryEntry(event, "priority", databaseEntity.priority, entity.priority));
+      changes.push(
+        this.createHistoryEntry(event, 'priority', databaseEntity.priority, entity.priority),
+      );
     }
 
     if (changes.length > 0) {
@@ -39,7 +41,7 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
     event: UpdateEvent<Ticket>,
     field: string,
     oldValue: string,
-    newValue: string
+    newValue: string,
   ): TicketHistory {
     const history = new TicketHistory();
     history.field = field;
@@ -55,4 +57,3 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
     return history;
   }
 }
-
