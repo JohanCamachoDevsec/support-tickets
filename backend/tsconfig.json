@@ -18,5 +18,5 @@
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force"
   },
-  "exclude": ["tests"]
+  "include": ["src"]
 }
