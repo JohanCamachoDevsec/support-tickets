@@ -1,0 +1,7 @@
+# Solo para desarrollo local. Cópialo a docker-compose.override.yml (ignorado por git):
+# Compose lo combina automáticamente con docker-compose.yml y expone Postgres al host.
+# No lo crees en el servidor de producción.
+services:
+  db:
+    ports:
+      - "${DB_PORT:-5432}:5432"

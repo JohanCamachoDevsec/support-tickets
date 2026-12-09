@@ -19,3 +19,6 @@ dist/
 .DS_Store
 Thumbs.db
 *.log
+
+# Docker Compose local overrides (ver docker-compose.override.example.yml)
+docker-compose.override.yml
