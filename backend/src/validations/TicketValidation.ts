@@ -28,5 +28,6 @@ export const addCommentSchema = z.object({
 });
 
 export const assignTicketSchema = z.object({
-  agentId: z.number({ error: 'El ID del agente debe ser un número válido' }),
+  // null desasigna el ticket ("Sin asignar").
+  agentId: z.number({ error: 'El ID del agente debe ser un número válido' }).nullable(),
 });

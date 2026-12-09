@@ -20,9 +20,9 @@ import type { TicketHistory } from '@/types/TicketHistory';
 
 /**
  * Definición de los campos permitidos en la auditoría.
- * Actualmente el sistema solo trackea cambios de estado y prioridad.
+ * Actualmente el sistema trackea cambios de estado, prioridad y agente asignado.
  */
-export type AuditField = 'status' | 'priority';
+export type AuditField = 'status' | 'priority' | 'assignedTo';
 
 /**
  * Interfaz estricta para los registros de auditoría que devuelve auditService.
@@ -50,7 +50,7 @@ export function AuditLog() {
   });
 
   // Cast a la interfaz estricta solicitada.
-  // Se asume que el backend solo envía campos de auditoría válidos ('status', 'priority').
+  // Se asume que el backend solo envía campos de auditoría válidos ('status', 'priority', 'assignedTo').
   const auditData = data as StrictAuditEntry[] | undefined;
 
   /**
@@ -88,7 +88,9 @@ export function AuditLog() {
   };
 
   const formatValue = (field: AuditField, value: string | null) => {
-    if (value === null || value === undefined) return <span className="text-muted-foreground italic text-xs">nulo</span>;
+    if (value === null || value === undefined) {
+      return <span className="text-muted-foreground italic text-xs">{field === 'assignedTo' ? 'Sin asignar' : 'nulo'}</span>;
+    }
     if (field === 'status') {
       return <Badge variant="outline" className="text-[10px]">{value}</Badge>;
     }
@@ -104,7 +106,8 @@ export function AuditLog() {
   const getFieldName = (field: AuditField) => {
     const fields: Record<AuditField, string> = {
       status: 'Estado',
-      priority: 'Prioridad'
+      priority: 'Prioridad',
+      assignedTo: 'Agente asignado'
     };
     return fields[field] || field;
   };

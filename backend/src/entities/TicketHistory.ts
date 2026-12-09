@@ -18,10 +18,10 @@ export class TicketHistory {
   field!: string;
 
   @Column({ type: 'varchar', nullable: true })
-  oldValue!: string;
+  oldValue!: string | null;
 
   @Column({ type: 'varchar', nullable: true })
-  newValue!: string;
+  newValue!: string | null;
 
   @ManyToOne('User', (user: User) => user.historyActions) // 👈 string
   changedBy!: Relation<User>; // 👈 Relation<>

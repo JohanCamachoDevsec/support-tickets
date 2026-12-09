@@ -7,7 +7,8 @@ type Row = { id: number; status: string; assignedToId: number | null };
 // In-memory stand-in for Postgres. The conditional UPDATE is applied as a single
 // synchronous check-and-set, mirroring the row-level atomicity the real DB gives us.
 const tickets = new Map<number, Row>();
-const users = new Map<number, { id: number; role: string }>();
+const users = new Map<number, { id: number; role: string; name: string }>();
+const history: Array<Record<string, unknown>> = [];
 
 function fakeUpdateBuilder() {
   let assignTo: number | undefined;
@@ -50,6 +51,15 @@ vi.mock('../src/config/database.js', () => ({
       },
       createQueryBuilder: fakeUpdateBuilder,
     }),
+    transaction: async <T>(work: (manager: unknown) => Promise<T>) =>
+      work({
+        createQueryBuilder: fakeUpdateBuilder,
+        create: (_entity: unknown, data: Record<string, unknown>) => data,
+        save: async (entry: Record<string, unknown>) => {
+          history.push(entry);
+          return entry;
+        },
+      }),
   },
 }));
 
@@ -71,10 +81,11 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   users.clear();
   tickets.clear();
-  users.set(ADMIN, { id: ADMIN, role: 'ADMIN' });
-  users.set(AGENT, { id: AGENT, role: 'AGENT' });
-  users.set(OTHER_AGENT, { id: OTHER_AGENT, role: 'AGENT' });
-  users.set(CLIENT, { id: CLIENT, role: 'CLIENT' });
+  history.length = 0;
+  users.set(ADMIN, { id: ADMIN, role: 'ADMIN', name: 'Admin' });
+  users.set(AGENT, { id: AGENT, role: 'AGENT', name: 'Agent' });
+  users.set(OTHER_AGENT, { id: OTHER_AGENT, role: 'AGENT', name: 'Other Agent' });
+  users.set(CLIENT, { id: CLIENT, role: 'CLIENT', name: 'Client' });
   tickets.set(1, { id: 1, status: 'OPEN', assignedToId: null });
 });
 
@@ -88,6 +99,19 @@ describe('POST /api/tickets/:id/claim', () => {
     expect(tickets.get(1)!.assignedToId).toBe(AGENT);
   });
 
+  it('records the claim in the ticket history', async () => {
+    await request(app).post('/api/tickets/1/claim').set('Authorization', bearer(AGENT));
+
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({
+      field: 'assignedTo',
+      oldValue: null,
+      newValue: 'Agent',
+      changedBy: { id: AGENT },
+      ticket: { id: 1 },
+    });
+  });
+
   it('returns 409 when the ticket already has an owner', async () => {
     tickets.get(1)!.assignedToId = OTHER_AGENT;
 
@@ -96,6 +120,7 @@ describe('POST /api/tickets/:id/claim', () => {
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('TICKET_ALREADY_ASSIGNED');
     expect(tickets.get(1)!.assignedToId).toBe(OTHER_AGENT);
+    expect(history).toHaveLength(0);
   });
 
   it('lets exactly one of two concurrent claims win', async () => {
@@ -107,6 +132,7 @@ describe('POST /api/tickets/:id/claim', () => {
     expect([a.status, b.status].sort()).toEqual([200, 409]);
     const winner = a.status === 200 ? AGENT : OTHER_AGENT;
     expect(tickets.get(1)!.assignedToId).toBe(winner);
+    expect(history).toHaveLength(1);
   });
 
   it('returns 404 for a ticket that does not exist', async () => {

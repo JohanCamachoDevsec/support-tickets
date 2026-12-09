@@ -71,6 +71,7 @@ export const useTickets = () => {
       mutationFn: () => ticketService.claimTicket(ticketId),
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
+        queryClient.invalidateQueries({ queryKey: ['ticketHistory', ticketId] });
         queryClient.invalidateQueries({ queryKey: ['tickets'] });
       },
     });
@@ -78,9 +79,11 @@ export const useTickets = () => {
 
   const useAssignTicket = (ticketId: number) => {
     return useMutation({
-      mutationFn: (agentId: number) => ticketService.assignTicket(ticketId, agentId),
+      // null desasigna el ticket.
+      mutationFn: (agentId: number | null) => ticketService.assignTicket(ticketId, agentId),
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
+        queryClient.invalidateQueries({ queryKey: ['ticketHistory', ticketId] });
         queryClient.invalidateQueries({ queryKey: ['tickets'] });
       },
     });

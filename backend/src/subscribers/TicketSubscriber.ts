@@ -1,9 +1,20 @@
-import { type EntitySubscriberInterface, EventSubscriber, type UpdateEvent } from 'typeorm';
+import {
+  type EntityManager,
+  type EntitySubscriberInterface,
+  EventSubscriber,
+  type UpdateEvent,
+} from 'typeorm';
 import { Ticket } from '../entities/Ticket.js';
 import { TicketHistory } from '../entities/TicketHistory.js';
+import { User } from '../entities/User.js';
+
+type AgentRef = { id: number | null; name?: string } | null | undefined;
 
 /**
- * Suscriptor para registrar cambios de estado y prioridad en un historial.
+ * Suscriptor para registrar cambios de estado, prioridad y agente asignado en un historial.
+ *
+ * Solo se dispara con `save()`: los UPDATE vía query builder (p. ej. el claim)
+ * deben escribir su propia entrada de historial.
  */
 @EventSubscriber()
 export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
@@ -29,9 +40,36 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
       );
     }
 
+    // Comparamos el agente asignado por id. TypeORM carga la relación en
+    // `databaseEntity` solo como `{ id }`, y como `{ id: null }` si la FK es NULL
+    // (nunca como null), así que normalizamos y resolvemos los nombres.
+    if (entity.assignedTo !== undefined) {
+      const oldAgent: AgentRef = databaseEntity.assignedTo;
+      const newAgent: AgentRef = entity.assignedTo;
+      if ((oldAgent?.id ?? null) !== (newAgent?.id ?? null)) {
+        const [oldName, newName] = await Promise.all([
+          this.resolveAgentName(manager, oldAgent),
+          this.resolveAgentName(manager, newAgent),
+        ]);
+        changes.push(this.createHistoryEntry(event, 'assignedTo', oldName, newName));
+      }
+    }
+
     if (changes.length > 0) {
       await manager.save(changes);
     }
+  }
+
+  /**
+   * Devuelve el nombre del agente, o null si el ticket queda sin asignar.
+   */
+  private async resolveAgentName(manager: EntityManager, agent: AgentRef): Promise<string | null> {
+    // `{ id: null }` no debe llegar a findOneBy: TypeORM ignora la condición y devolvería
+    // el primer usuario de la tabla.
+    if (agent?.id == null) return null;
+    if (agent.name) return agent.name;
+    const user = await manager.findOneBy(User, { id: agent.id });
+    return user?.name ?? `#${agent.id}`;
   }
 
   /**
@@ -40,8 +78,8 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
   private createHistoryEntry(
     event: UpdateEvent<Ticket>,
     field: string,
-    oldValue: string,
-    newValue: string,
+    oldValue: string | null,
+    newValue: string | null,
   ): TicketHistory {
     const history = new TicketHistory();
     history.field = field;
