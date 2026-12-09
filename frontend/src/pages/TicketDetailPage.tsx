@@ -151,6 +151,8 @@ export default function TicketDetailPage() {
   const isAdmin = user?.role === UserRole.ADMIN;
   const isAssignedAgent = user?.role === UserRole.AGENT && ticket?.assignedTo?.id === user?.id;
   const canSeeHistory = isAdmin || isAssignedAgent;
+  // Un AGENT solo trabaja (cambia estado, comenta) los tickets asignados a él; el backend lo exige.
+  const canWork = user?.role !== UserRole.AGENT || isAssignedAgent;
 
   return (
     <div className="container mx-auto max-w-6xl px-4 py-8">
@@ -228,48 +230,56 @@ export default function TicketDetailPage() {
                 </div>
               </div>
 
-              <Card className="shadow-lg border-primary/20">
-                <CardContent className="pt-6">
-                  <form onSubmit={handleSendComment} className="flex flex-col gap-3">
-                    <Textarea
-                      value={commentContent}
-                      onChange={(e) => setCommentContent(e.target.value)}
-                      placeholder="Escribe una respuesta para el equipo de soporte..."
-                      className="min-h-25 resize-none"
-                    />
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        {(user?.role === UserRole.ADMIN || user?.role === UserRole.AGENT) && (
-                          <div className="flex items-center space-x-2">
-                            <Checkbox
-                              id="internal"
-                              checked={isInternal}
-                              onCheckedChange={(checked) => setIsInternal(checked as boolean)}
-                            />
-                            <Label
-                              htmlFor="internal"
-                              className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-1 cursor-pointer"
-                            >
-                              <Lock className="h-3 w-3" /> Mensaje Interno (Solo personal)
-                            </Label>
-                          </div>
-                        )}
+              {canWork ? (
+                <Card className="shadow-lg border-primary/20">
+                  <CardContent className="pt-6">
+                    <form onSubmit={handleSendComment} className="flex flex-col gap-3">
+                      <Textarea
+                        value={commentContent}
+                        onChange={(e) => setCommentContent(e.target.value)}
+                        placeholder="Escribe una respuesta para el equipo de soporte..."
+                        className="min-h-25 resize-none"
+                      />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          {(user?.role === UserRole.ADMIN || user?.role === UserRole.AGENT) && (
+                            <div className="flex items-center space-x-2">
+                              <Checkbox
+                                id="internal"
+                                checked={isInternal}
+                                onCheckedChange={(checked) => setIsInternal(checked as boolean)}
+                              />
+                              <Label
+                                htmlFor="internal"
+                                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-1 cursor-pointer"
+                              >
+                                <Lock className="h-3 w-3" /> Mensaje Interno (Solo personal)
+                              </Label>
+                            </div>
+                          )}
+                        </div>
+                        <Button
+                          type="submit"
+                          disabled={!commentContent.trim() || addComment.isPending}
+                          className="px-8"
+                        >
+                          {addComment.isPending ? 'Enviando...' : (
+                            <>
+                              Responder <Send className="ml-2 h-4 w-4" />
+                            </>
+                          )}
+                        </Button>
                       </div>
-                      <Button
-                        type="submit"
-                        disabled={!commentContent.trim() || addComment.isPending}
-                        className="px-8"
-                      >
-                        {addComment.isPending ? 'Enviando...' : (
-                          <>
-                            Responder <Send className="ml-2 h-4 w-4" />
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                </CardContent>
-              </Card>
+                    </form>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="text-center py-6 text-sm text-muted-foreground border border-dashed rounded-xl bg-muted/20">
+                  {ticket.assignedTo
+                    ? `Solo ${ticket.assignedTo.name} (agente asignado) puede responder este ticket.`
+                    : 'Toma el ticket para poder responder y cambiar su estado.'}
+                </div>
+              )}
             </TabsContent>
 
             {canSeeHistory && (
@@ -356,7 +366,7 @@ export default function TicketDetailPage() {
                           <Hand className="mr-2 h-4 w-4" /> Tomar Ticket
                         </Button>
                       )}
-                      {(ticket.status === TicketStatus.OPEN || ticket.status === TicketStatus.REOPENED) && (
+                      {isAssignedAgent && (ticket.status === TicketStatus.OPEN || ticket.status === TicketStatus.REOPENED) && (
                         <Button
                           className="w-full"
                           onClick={() => handleStatusChange(TicketStatus.IN_PROGRESS)}
@@ -365,7 +375,7 @@ export default function TicketDetailPage() {
                           <PlayCircle className="mr-2 h-4 w-4" /> Atender Ticket
                         </Button>
                       )}
-                      {ticket.status === TicketStatus.IN_PROGRESS && (
+                      {isAssignedAgent && ticket.status === TicketStatus.IN_PROGRESS && (
                         <Button
                           className="w-full"
                           variant="outline"

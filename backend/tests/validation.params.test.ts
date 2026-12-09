@@ -2,12 +2,17 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Any repository call means validation let the request through.
+type Role = 'ADMIN' | 'AGENT' | 'CLIENT';
+const ROLE_BY_ID: Record<number, Role> = { 1: 'ADMIN', 2: 'AGENT', 3: 'CLIENT' };
+const ID_BY_ROLE: Record<Role, number> = { ADMIN: 1, AGENT: 2, CLIENT: 3 };
+
+// `authenticate` always loads the caller with findOneBy; any other
+// repository call means validation let the request through.
 const repoCall = vi.fn();
 vi.mock('../src/config/database.js', () => ({
   AppDataSource: {
     getRepository: () => ({
-      findOneBy: repoCall,
+      findOneBy: async ({ id }: { id: number }) => ({ id, role: ROLE_BY_ID[id] }),
       findOne: repoCall,
       find: repoCall,
     }),
@@ -17,8 +22,8 @@ vi.mock('../src/config/database.js', () => ({
 const { createApp } = await import('../src/app.js');
 const app = createApp();
 
-function bearer(role: 'ADMIN' | 'AGENT' | 'CLIENT') {
-  const token = jwt.sign({ userId: 1, email: 'a@example.com', role }, 'test-secret');
+function bearer(role: Role) {
+  const token = jwt.sign({ userId: ID_BY_ROLE[role], email: 'a@example.com', role }, 'test-secret');
   return `Bearer ${token}`;
 }
 

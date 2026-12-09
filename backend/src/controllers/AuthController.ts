@@ -1,9 +1,8 @@
 import type { Request, Response } from 'express';
 import * as authService from '../services/AuthService.js';
 import { loginSchema, registerSchema } from '../validations/AuthValidation.js';
-import type { AuthRequest } from '../middlewares/AuthMiddleware.js';
+import { requireUser, type AuthRequest } from '../middlewares/AuthMiddleware.js';
 import { UserRole } from '../entities/User.js';
-import { UnauthorizedError } from '../errors/AppError.js';
 
 /**
  * Controlador para el registro de usuarios.
@@ -32,10 +31,6 @@ export const login = async (req: Request, res: Response) => {
  * Obtiene el perfil del usuario autenticado actual.
  */
 export const getMe = async (req: AuthRequest, res: Response) => {
-  if (!req.user) {
-    throw new UnauthorizedError('No autenticado');
-  }
-
-  const user = await authService.getUserById(req.user.userId);
+  const user = await authService.getUserById(requireUser(req).id);
   res.json(user);
 };
