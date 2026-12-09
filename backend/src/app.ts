@@ -27,21 +27,17 @@ export function createApp(): Express {
     }),
   );
 
-  // Middleware para parsear JSON
   app.use(express.json());
 
-  // Registro de rutas
   app.use('/api/auth', authRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/tickets', ticketRoutes);
   app.use('/api/audit', auditRoutes);
 
-  // Ruta de salud del sistema
   app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
   });
 
-  // Middleware de manejo de errores centralizado
   app.use(errorHandler);
 
   return app;

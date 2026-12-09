@@ -4,14 +4,10 @@ import authService from '@/services/authService';
 import type { LoginType, RegisterType } from '@/types/Auth';
 import type { AuthResponse, User } from '@/types/User';
 
-/**
- * Hook para gestionar la autenticación del usuario.
- */
 export const useAuth = () => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  // Query para obtener el usuario actual
   const { data: user, isLoading, isError } = useQuery<User | null>({
     queryKey: ['user'],
     queryFn: async () => {
@@ -27,7 +23,6 @@ export const useAuth = () => {
     staleTime: 1000 * 60 * 5, // 5 minutos
   });
 
-  // Mutación para el inicio de sesión
   const loginMutation = useMutation<AuthResponse, Error, LoginType>({
     mutationFn: (credentials) => authService.login(credentials),
     onSuccess: (data) => {
@@ -36,7 +31,6 @@ export const useAuth = () => {
     },
   });
 
-  // Mutación para el registro
   const registerMutation = useMutation<AuthResponse, Error, RegisterType>({
     mutationFn: (userData) => authService.register(userData),
     onSuccess: (data) => {
@@ -45,9 +39,6 @@ export const useAuth = () => {
     },
   });
 
-  /**
-   * Cierra la sesión del usuario.
-   */
   const logout = () => {
     localStorage.removeItem('token');
     queryClient.setQueryData(['user'], null);

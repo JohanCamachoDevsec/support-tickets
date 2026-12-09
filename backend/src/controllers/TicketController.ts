@@ -13,9 +13,6 @@ import {
 } from '../validations/TicketValidation.js';
 import { idParamsSchema } from '../validations/CommonValidation.js';
 
-/**
- * Controlador para la gestión de tickets.
- */
 export const createTicket = async (req: AuthRequest, res: Response) => {
   const validatedData = createTicketSchema.parse(req.body);
   const user = requireUser(req);

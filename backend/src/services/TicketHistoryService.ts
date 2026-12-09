@@ -4,9 +4,6 @@ import type { Repository, FindManyOptions } from 'typeorm';
 import { Between, Like } from 'typeorm';
 import type { AuditQuery } from '../validations/AuditValidation.js';
 
-/**
- * Servicio encargado de gestionar el historial de auditoría de los Tickets.
- */
 export class TicketHistoryService {
   private repository: Repository<TicketHistory>;
 
@@ -14,12 +11,6 @@ export class TicketHistoryService {
     this.repository = AppDataSource.getRepository(TicketHistory);
   }
 
-  /**
-   * Recupera el historial de un ticket específico.
-   * Visible para admins y agentes asignados.
-   *
-   * @param ticketId ID del ticket
-   */
   async getTicketHistory(ticketId: number): Promise<TicketHistory[]> {
     return await this.repository.find({
       where: { ticket: { id: ticketId } },
@@ -28,12 +19,6 @@ export class TicketHistoryService {
     });
   }
 
-  /**
-   * Recupera el historial global de auditoría con filtros.
-   * Solo para admins.
-   *
-   * @param filters Filtros de búsqueda (usuario, fecha, campo)
-   */
   async getGlobalAudit(filters?: AuditQuery): Promise<TicketHistory[]> {
     const queryOptions: FindManyOptions<TicketHistory> = {
       relations: ['changedBy', 'ticket'],

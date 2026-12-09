@@ -4,15 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import type { TicketHistory } from "@/types/TicketHistory";
 
-/**
- * Definición de los campos permitidos en la auditoría del ticket.
- * Actualmente, el sistema trackea cambios de estado, prioridad y agente asignado.
- */
 export type AuditField = 'status' | 'priority' | 'assignedTo';
 
-/**
- * Interfaz estricta para los registros de auditoría que devuelve useGetTicketHistory.
- */
 export interface StrictTicketHistory extends Omit<TicketHistory, 'field'> {
   field: AuditField;
 }
@@ -25,8 +18,7 @@ export function TicketHistoryList({ ticketId }: TicketHistoryListProps) {
   const { useGetTicketHistory } = useTickets();
   const { data, isLoading, error } = useGetTicketHistory(ticketId);
 
-  // Cast a la interfaz estricta solicitada.
-  // Se asume que el backend solo envía campos de auditoría válidos ('status', 'priority', 'assignedTo').
+  // El backend solo audita 'status', 'priority' y 'assignedTo', así que el cast es seguro.
   const history = data as StrictTicketHistory[] | undefined;
 
   useAuth();
@@ -42,9 +34,6 @@ export function TicketHistoryList({ ticketId }: TicketHistoryListProps) {
     );
   }
 
-  /**
-   * Formatea visualmente los valores del historial según el tipo de campo.
-   */
   const formatValue = (field: AuditField, value: string | null) => {
     if (value === null || value === undefined) {
       return <span className="text-muted-foreground italic">{field === 'assignedTo' ? 'Sin asignar' : 'nulo'}</span>;
@@ -61,9 +50,6 @@ export function TicketHistoryList({ ticketId }: TicketHistoryListProps) {
     return value;
   };
 
-  /**
-   * Traduce el nombre técnico del campo a uno legible.
-   */
   const getFieldName = (field: AuditField) => {
     const fields: Record<AuditField, string> = {
       status: 'Estado',

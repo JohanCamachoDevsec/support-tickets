@@ -53,10 +53,6 @@ export const requireUser = (req: AuthRequest): User => {
   return req.user;
 };
 
-/**
- * Middleware para autorizar según el rol del usuario.
- * @param roles Roles permitidos para acceder al recurso
- */
 export const authorize = (roles: UserRole[]) => {
   return (req: AuthRequest, res: Response, next: NextFunction) => {
     const user = requireUser(req);

@@ -10,19 +10,12 @@ import type { Relation } from 'typeorm';
 import { Ticket } from './Ticket.js';
 import type { TicketComment } from './TicketComment.js';
 import type { TicketHistory } from './TicketHistory.js';
-/**
- * roles posibles en el sistema.
- */
 export enum UserRole {
   ADMIN = 'ADMIN',
   AGENT = 'AGENT',
   CLIENT = 'CLIENT',
 }
 
-/**
- * Entidad que representa a un usuario del sistema.
- * control de acceso y seguridad.
- */
 @Entity()
 export class User {
   @PrimaryGeneratedColumn()

@@ -6,10 +6,6 @@ import TicketDetailPage from './pages/TicketDetailPage';
 import { useAuth } from '@/hooks/useAuth';
 import { Toaster } from '@/components/ui/sonner';
 
-/**
- * Componente para proteger rutas privadas.
- * Redirige al login si el usuario no está autenticado.
- */
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
 
@@ -24,10 +20,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-/**
- * Componente para proteger rutas públicas (login/register).
- * Redirige al dashboard si el usuario ya está autenticado.
- */
 function PublicRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
 

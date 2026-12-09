@@ -2,12 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../errors/AppError.js';
 
-/**
- * Middleware centralizado para el manejo de errores en la aplicación.
- * Captura errores lanzados desde cualquier punto y responde con un formato consistente.
- */
 export const errorHandler = (err: unknown, req: Request, res: Response, next: NextFunction) => {
-  // Logueamos el stack tracé en consola para depuración
   console.error(`[ERROR] [${new Date().toISOString()}] ${req.method} ${req.url}`);
   console.error(err);
 
@@ -16,7 +11,6 @@ export const errorHandler = (err: unknown, req: Request, res: Response, next: Ne
     return next(err);
   }
 
-  // Manejo de errores de validación de Zod
   if (err instanceof ZodError) {
     return res.status(400).json({
       success: false,
@@ -32,7 +26,6 @@ export const errorHandler = (err: unknown, req: Request, res: Response, next: Ne
     });
   }
 
-  // Manejo de AppError (Errores controlados)
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
       success: false,
@@ -43,7 +36,6 @@ export const errorHandler = (err: unknown, req: Request, res: Response, next: Ne
     });
   }
 
-  // Manejo de errores desconocidos (Errores no controlados)
   // No exponemos detalles sensibles del error original al cliente.
   return res.status(500).json({
     success: false,

@@ -33,7 +33,6 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
       changes.push(this.createHistoryEntry(event, 'status', databaseEntity.status, entity.status));
     }
 
-    // Comparamos la prioridad
     if (entity.priority !== undefined && entity.priority !== databaseEntity.priority) {
       changes.push(
         this.createHistoryEntry(event, 'priority', databaseEntity.priority, entity.priority),
@@ -60,9 +59,6 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
     }
   }
 
-  /**
-   * Devuelve el nombre del agente, o null si el ticket queda sin asignar.
-   */
   private async resolveAgentName(manager: EntityManager, agent: AgentRef): Promise<string | null> {
     // `{ id: null }` no debe llegar a findOneBy: TypeORM ignora la condición y devolvería
     // el primer usuario de la tabla.
@@ -72,9 +68,6 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
     return user?.name ?? `#${agent.id}`;
   }
 
-  /**
-   * Helper para instanciar un registro de historial con los metadatos correspondientes.
-   */
   private createHistoryEntry(
     event: UpdateEvent<Ticket>,
     field: string,
@@ -87,9 +80,7 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
     history.newValue = newValue;
     history.ticket = event.databaseEntity;
 
-    // Como se determina quién hizo el cambio:
-    // El usuario pasado explícitamente en la propiedad transitoria 'updatedBy'.
-    // En el caso de que no usamos el creador original.
+    // Autor del cambio: el `updatedBy` transitorio o, si no se pasó, el creador del ticket.
     history.changedBy = (event.entity as Ticket).updatedBy || event.databaseEntity.createdBy;
 
     return history;
