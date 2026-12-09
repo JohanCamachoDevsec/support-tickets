@@ -21,4 +21,5 @@ COPY --from=builder /app/dist ./dist
 
 EXPOSE 3000
 
-CMD ["node", "dist/index.js"]
+# Aplica migraciones pendientes antes de arrancar; si fallan, el contenedor no levanta.
+CMD ["sh", "-c", "node dist/migrate.js && exec node dist/index.js"]
