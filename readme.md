@@ -1,4 +1,4 @@
-ck[![CI](https://img.shields.io/github/actions/workflow/status/JohanCamachoDevsec/support-tickets/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/JohanCamachoDevsec/support-tickets/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/JohanCamachoDevsec/support-tickets/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/JohanCamachoDevsec/support-tickets/actions/workflows/ci.yml)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-v20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
@@ -84,8 +84,18 @@ Cualquier otra transición responde `422` con código `INVALID_STATUS_TRANSITION
 ## Instalación
 
 ### Requisitos
-- Docker y Docker Compose.
-- Node.js 20 o superior, solo para desarrollo sin Docker.
+- Docker y Docker Compose, para instalar con Docker.
+- Node.js 20 o superior y un PostgreSQL accesible, para desarrollo sin Docker.
+
+### Qué `.env` usa cada modo
+
+| Modo | Archivo | Ejemplo |
+| --- | --- | --- |
+| Docker Compose | `.env` en la raíz | `.env.example` |
+| Backend sin Docker | `backend/.env` | `backend/.env.example` |
+| Frontend sin Docker (opcional) | `frontend/.env` | `frontend/.env.example` |
+
+Cada proceso lee solo su archivo: el backend sin Docker no ve el `.env` de la raíz, y Vite solo lee `frontend/.env`.
 
 ### Con Docker
 
@@ -95,18 +105,20 @@ Cualquier otra transición responde `422` con código `INVALID_STATUS_TRANSITION
    cd support-tickets
    ```
 
-2. Configurar variables de entorno. `.env.example` documenta cada variable; `JWT_SECRET` y `FRONTEND_URL` son obligatorias y el backend no arranca sin ellas.
+2. Crear `.env` y poner un `JWT_SECRET` propio (el backend no arranca con el valor de ejemplo):
    ```bash
    cp .env.example .env
+   openssl rand -hex 32   # pega el resultado en JWT_SECRET
    ```
+   `.env.example` documenta el resto. `FRONTEND_URL` es la URL desde la que se abre la app: `http://localhost` en local.
 
 3. Construir y levantar:
    ```bash
    docker compose up --build
    ```
-   Al arrancar, el backend aplica las migraciones pendientes (`node dist/migrate.js`), así que una BD vacía queda con el esquema completo. Postgres no se expone al host; si lo necesitas en local, copia `docker-compose.override.example.yml` a `docker-compose.override.yml` (no en producción).
+   El contenedor corre siempre con `NODE_ENV=production`. Al arrancar, el backend aplica las migraciones pendientes (`node dist/migrate.js`), así que una BD vacía queda con el esquema completo. Postgres no se expone al host; si lo necesitas en local, copia `docker-compose.override.example.yml` a `docker-compose.override.yml` (no en producción).
 
-4. Abrir `http://localhost`. Nginx sirve el frontend y redirige `/api` al backend.
+4. Abrir `http://localhost`. Nginx sirve el frontend y redirige `/api` al backend. Si el puerto 80 está ocupado, pon otro en `HTTP_PORT` (ej. `8080`), abre `http://localhost:8080` y usa esa misma URL en `FRONTEND_URL`.
 
 5. Opcional, para entrar con las cuentas de demo y datos de ejemplo:
    ```bash
@@ -114,14 +126,35 @@ Cualquier otra transición responde `422` con código `INVALID_STATUS_TRANSITION
    ```
    Para replicar la demo pública tal cual (solo cuentas demo y botones en el login), pon `DEMO_MODE=true` en `.env` y vuelve a ejecutar `docker compose up --build`. Ver [Demo pública](#demo-pública).
 
+### En un servidor propio (HTTPS)
+
+Nginx solo escucha HTTP; el HTTPS lo pone algo delante:
+
+- **Cloudflare** (proxy activado) apuntando al puerto de `HTTP_PORT`, con SSL en modo *Full* y un certificado de origen si quieres cifrar también el tramo hasta el servidor.
+- **Un reverse proxy en el host** (Caddy, o Nginx con certbot) que termine TLS y reenvíe a `http://localhost:HTTP_PORT`. Con Caddy basta `tickets.midominio.com { reverse_proxy localhost:8080 }` y `HTTP_PORT=8080`.
+
+En ambos casos pon `FRONTEND_URL=https://tickets.midominio.com` y no expongas Postgres (no crees `docker-compose.override.yml`).
+
 ### Desarrollo local (sin Docker)
 
-Requiere un PostgreSQL accesible con los datos de `.env`.
+1. Backend: crea `backend/.env`, pon un `JWT_SECRET` propio y los datos de tu PostgreSQL, y arranca:
+   ```bash
+   cd backend
+   cp .env.example .env   # edita JWT_SECRET (openssl rand -hex 32) y DB_*
+   npm install
+   npm run dev
+   ```
+   Si no tienes Postgres instalado, puedes levantar solo el de Docker: con `.env` en la raíz y `docker-compose.override.yml` copiado del ejemplo, `docker compose up -d db` lo expone en `localhost:5432`.
 
-1. Backend: `cd backend && npm install && npm run dev`
-2. Frontend: `cd frontend && npm install && npm run dev`
+2. Frontend, en otra terminal:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   Abre `http://localhost:5173`. `frontend/.env` es opcional: por defecto la API es `http://localhost:3000/api`.
 
-Con `NODE_ENV=development` TypeORM sincroniza el esquema y loguea el SQL; en cualquier otro entorno ambos están desactivados y el esquema solo cambia por migraciones:
+`backend/.env.example` trae `NODE_ENV=development`: TypeORM sincroniza el esquema y loguea el SQL. En cualquier otro entorno ambos están desactivados y el esquema solo cambia por migraciones:
 - `npm run migration:generate -- src/migrations/NombreDelCambio`: genera una migración comparando las entidades con la BD.
 - `npm run migration:run` / `npm run migration:revert`: aplica o revierte migraciones (desde `src`, con tsx).
 
