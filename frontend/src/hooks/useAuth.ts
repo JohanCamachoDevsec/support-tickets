@@ -15,7 +15,7 @@ export const useAuth = () => {
       if (!token) return null;
       try {
         return await authService.getMe();
-      } catch (error) {
+      } catch {
         localStorage.removeItem('token');
         return null;
       }
