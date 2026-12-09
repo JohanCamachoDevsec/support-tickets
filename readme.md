@@ -78,6 +78,7 @@ El sistema implementa un grafo de estados determinista para garantizar la integr
     ```bash
     docker compose up --build
     ```
+    Al arrancar, el backend aplica las migraciones pendientes (`node dist/migrate.js`), así que una BD vacía queda con el esquema completo. Postgres no se expone al host; si lo necesitas en local, copia `docker-compose.override.example.yml` a `docker-compose.override.yml` (no lo hagas en producción).
 
 4.  **Acceder a la aplicación:**
     La aplicación estará disponible en `http://localhost`. El proxy de Nginx se encargará de redirigir el tráfico al frontend y las peticiones `/api` al backend.
@@ -88,6 +89,10 @@ Si prefieres trabajar fuera de contenedores:
 1.  **Backend:** `cd backend && npm install && npm run dev`
 2.  **Frontend:** `cd frontend && npm install && npm run dev`
 *(Nota: Requiere una instancia de PostgreSQL corriendo localmente).*
+
+Con `NODE_ENV=development` TypeORM sincroniza el esquema y loguea el SQL; en cualquier otro entorno ambos están apagados y el esquema solo cambia por migraciones:
+- `npm run migration:generate -- src/migrations/NombreDelCambio`: genera una migración comparando las entidades con la BD.
+- `npm run migration:run` / `npm run migration:revert`: aplica o revierte migraciones (desde `src`, con tsx).
 
 ## Pruebas y Validación
 
