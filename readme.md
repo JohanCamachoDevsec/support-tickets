@@ -1,4 +1,4 @@
-[![CI](https://img.shields.io/github/actions/workflow/status/JohanCamachoDevsec/support-tickets/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/JohanCamachoDevsec/support-tickets/actions/workflows/ci.yml)
+ck[![CI](https://img.shields.io/github/actions/workflow/status/JohanCamachoDevsec/support-tickets/ci.yml?branch=master&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/JohanCamachoDevsec/support-tickets/actions/workflows/ci.yml)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-v20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
@@ -7,6 +7,14 @@
 # Soporte de Tickets
 
 Demo: https://supportickets.johandevsec.com
+
+| Rol | Email | Contraseña |
+| --- | --- | --- |
+| Cliente | `cliente@demo.example.com` | `Demo1234!` |
+| Agente | `agente@demo.example.com` | `Demo1234!` |
+| Admin | `admin@demo.example.com` | `Demo1234!` |
+
+La demo corre en [modo demo](#demo-pública): solo se entra con estas cuentas y no se pueden registrar ni crear usuarios. Los datos se restablecen cada noche.
 
 Plataforma de tickets de soporte donde clientes abren incidencias, agentes las toman y resuelven, y administradores asignan y auditan. Cada ticket sigue una máquina de estados validada en el backend, cada cambio queda registrado automáticamente en un historial y los permisos se aplican por rol (RBAC).
 
@@ -100,6 +108,12 @@ Cualquier otra transición responde `422` con código `INVALID_STATUS_TRANSITION
 
 4. Abrir `http://localhost`. Nginx sirve el frontend y redirige `/api` al backend.
 
+5. Opcional, para entrar con las cuentas de demo y datos de ejemplo:
+   ```bash
+   docker compose exec backend node dist/seed-demo.js
+   ```
+   Para replicar la demo pública tal cual (solo cuentas demo y botones en el login), pon `DEMO_MODE=true` en `.env` y vuelve a ejecutar `docker compose up --build`. Ver [Demo pública](#demo-pública).
+
 ### Desarrollo local (sin Docker)
 
 Requiere un PostgreSQL accesible con los datos de `.env`.
@@ -110,6 +124,20 @@ Requiere un PostgreSQL accesible con los datos de `.env`.
 Con `NODE_ENV=development` TypeORM sincroniza el esquema y loguea el SQL; en cualquier otro entorno ambos están desactivados y el esquema solo cambia por migraciones:
 - `npm run migration:generate -- src/migrations/NombreDelCambio`: genera una migración comparando las entidades con la BD.
 - `npm run migration:run` / `npm run migration:revert`: aplica o revierte migraciones (desde `src`, con tsx).
+
+### Demo pública
+
+Las cuentas de demo no las crea ninguna migración: se siembran a mano para que no aparezcan en cualquier entorno.
+
+- `npm run seed:demo` (o `docker compose exec backend node dist/seed-demo.js`): crea o restaura las tres cuentas (nombre, rol y contraseña) y, si el cliente demo no tiene tickets, siembra cuatro de ejemplo con comentarios e historial. Es idempotente; volver a ejecutarlo es la forma de restablecer las cuentas.
+- `npm run seed:demo:reset` (o `node dist/seed-demo.js --reset`): borra antes todos los tickets, comentarios e historial, y deja la demo como recién sembrada. Solo se ejecuta con `DEMO_MODE=true`, así nunca vacía una BD que no sea la de la demo.
+- `DEMO_MODE=true` en el backend responde `403 DEMO_MODE_RESTRICTED` al registro público, a la creación de usuarios y al login de cualquier cuenta que no sea de demo. Con Docker Compose activa también `VITE_DEMO_MODE`, que muestra las cuentas en la pantalla de login con un botón por rol para rellenar el formulario.
+
+En el servidor de la demo, un cron restablece los datos cada noche (`-T` porque cron no tiene TTY):
+
+```cron
+0 4 * * * cd /ruta/a/support-tickets && docker compose exec -T backend node dist/seed-demo.js --reset >> /var/log/demo-reset.log 2>&1
+```
 
 ## Tests y lint
 
@@ -122,7 +150,7 @@ cd ../frontend
 npm run lint       # ESLint
 ```
 
-Los tests del backend levantan la app Express con Supertest y mockean el acceso a datos, así que no necesitan una BD. Cubren login, expiración del token, rate limit, CORS, validación de entorno y de params, permisos sobre tickets, asignación y claim.
+Los tests del backend levantan la app Express con Supertest y mockean el acceso a datos, así que no necesitan una BD. Cubren login, expiración del token, rate limit, CORS, validación de entorno y de params, permisos sobre tickets, asignación, claim y modo demo.
 
 ## Historial de cambios (auditoría)
 
