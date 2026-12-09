@@ -5,110 +5,144 @@
 
 # Soporte de Tickets
 
-## Demo
-Ver aplicación en vivo(https://supportickets.johandevsec.com)
+Demo: https://supportickets.johandevsec.com
 
-Este repositorio contiene la solución a la prueba técnica para el sistema de gestión de tickets de soporte. El objetivo es proporcionar una plataforma robusta que permita el manejo del ciclo de vida de incidencias, auditoría automática y control de acceso basado en roles (RBAC).
+Plataforma de tickets de soporte donde clientes abren incidencias, agentes las toman y resuelven, y administradores asignan y auditan. Cada ticket sigue una máquina de estados validada en el backend, cada cambio queda registrado automáticamente en un historial y los permisos se aplican por rol (RBAC).
 
-## Stack Tecnológico
+## Arquitectura
 
-- **Backend:** Node.js, Express (v5.x), TypeScript, TypeORM.
-- **Frontend:** React 18 (Vite), TypeScript, Tailwind CSS, Shadcn/UI, TanStack Query.
-- **Base de Datos:** PostgreSQL 17.
-- **Seguridad/Validación:** JWT, Zod, React Hook Form.
-- **Infraestructura:** Docker y Docker Compose.
+```mermaid
+flowchart LR
+    B[Navegador] --> N[Nginx]
+    N -- "/" --> F[Frontend<br/>React + Vite]
+    N -- "/api" --> A[Backend<br/>Express + TypeORM]
+    A --> D[(PostgreSQL)]
+```
 
-## Estructura del Proyecto
+En Docker Compose, Nginx es el único servicio expuesto; Postgres solo es accesible desde la red interna.
 
-El proyecto se divide en dos directorios principales para separar la lógica del servidor y la interfaz de usuario:
+## Stack
+
+- **Backend:** Node.js 20, Express 5, TypeScript, TypeORM 0.3, Zod 4, JWT.
+- **Frontend:** React 19, Vite 8, TypeScript, Tailwind CSS, shadcn/ui (Radix), TanStack Query, React Hook Form.
+- **Base de datos:** PostgreSQL 17.
+- **Tests:** Vitest + Supertest (backend).
+- **Infraestructura:** Docker Compose y Nginx como reverse proxy.
+
+## Estructura del proyecto
 
 ### Backend (`/backend`)
-- `src/entities`: Modelos de TypeORM (Ticket, User, TicketComment, TicketHistory).
-- `src/services`: Lógica de negocio y reglas de validación de flujo (Máquina de Estados).
-- `src/controllers`: Manejadores de peticiones HTTP.
-- `src/middlewares`: Capas de seguridad (AuthMiddleware) y procesamiento.
-- `src/routes`: Definición de endpoints de la API.
-- `src/validations`: Esquemas de validación de entrada con Zod/class-validator.
-- `src/subscribers`: Listeners de eventos para auditoría automática de cambios.
-- `src/config`: Configuración de base de datos y entorno.
+- `src/app.ts` / `src/index.ts`: creación de la app Express (testeable sin abrir puerto) y arranque del servidor.
+- `src/config`: conexión a la BD y variables de entorno validadas con Zod.
+- `src/entities`: entidades de TypeORM (`Ticket`, `User`, `TicketComment`, `TicketHistory`).
+- `src/migrations`: migraciones del esquema.
+- `src/services`: lógica de negocio, permisos por rol y máquina de estados.
+- `src/controllers`: handlers HTTP como funciones exportadas.
+- `src/validations`: esquemas Zod de body, params y query.
+- `src/middlewares`: autenticación/autorización, rate limit y manejador de errores.
+- `src/subscribers`: subscriber de TypeORM que escribe el historial de cambios.
+- `src/errors`: jerarquía de `AppError` con código HTTP y código de error.
+- `tests`: tests de integración HTTP con Supertest (la BD está mockeada).
 
 ### Frontend (`/frontend`)
-- `src/components`: Biblioteca de componentes atómicos y compuestos (basados en Radix UI).
-- `src/hooks`: Gestión de peticiones asíncronas y caché mediante TanStack Query.
-- `src/lib`: Cliente Axios configurado con interceptores para inyección automática del JWT.
-- `src/pages`: Enrutamiento y vistas de la aplicación (Login, Lista de Tickets, Detalle).
-- `src/services`: Definiciones de endpoints y transformación de datos.
-- `src/types`: Definiciones de tipos compartidas que reflejan los modelos del backend.
+- `src/components`: componentes de la aplicación; `components/ui` son los componentes generados por shadcn/ui.
+- `src/hooks`: queries y mutations con TanStack Query.
+- `src/lib`: cliente Axios (inyecta el JWT y cierra sesión ante un 401) y helper de mensajes de error.
+- `src/pages`: Login, Registro, Dashboard y Detalle de ticket.
+- `src/services`: llamadas a la API.
+- `src/types`: tipos que reflejan las respuestas del backend.
 
-## Máquina de Estados (Ciclo de Vida)
+## Máquina de estados
 
-El sistema implementa un grafo de estados determinista para garantizar la integridad del flujo de trabajo:
+```mermaid
+stateDiagram-v2
+    [*] --> OPEN
+    OPEN --> IN_PROGRESS
+    IN_PROGRESS --> CLOSED
+    CLOSED --> REOPENED
+    REOPENED --> IN_PROGRESS
+    REOPENED --> CLOSED
+```
 
-1. **OPEN**: Estado inicial al crear un ticket. Transición permitida a: `IN_PROGRESS`.
-2. **IN_PROGRESS**: El personal de soporte está trabajando. Transición permitida a: `CLOSED`.
-3. **CLOSED**: El problema ha sido resuelto. Transición permitida a: `REOPENED`.
-4. **REOPENED**: El cliente solicita reabrir el caso. Transición permitida a: `IN_PROGRESS`.
+Cualquier otra transición responde `422` con código `INVALID_STATUS_TRANSITION`.
 
-### Seguridad y Roles (RBAC)
-- **CLIENT**: Puede crear tickets, comentarlos y reabrirlos (si están cerrados). Solo ve sus propios tickets.
-- **AGENT**: Puede gestionar tickets asignados, cambiar estados y añadir comentarios internos y edición de prioridades.
-- **ADMIN**: Control total del sistema, gestión de usuarios, asignación de tickets y edición de prioridades.
+## Roles y permisos
 
-## Instalación y Despliegue
+- **CLIENT:** crea tickets, comenta y reabre sus propios tickets cerrados. Solo ve sus tickets y no ve los comentarios internos.
+- **AGENT:** puede tomar (*claim*) un ticket sin asignar que no esté cerrado. Solo cambia estado y prioridad de los tickets asignados a él. Puede escribir comentarios internos.
+- **ADMIN:** acceso total: asigna y desasigna tickets, gestiona usuarios y consulta la auditoría.
 
-### Requisitos Previos
-- Docker y Docker Compose instalados.
-- Node.js (v20 o superior) - Solo si se desea desarrollo local.
+## Instalación
 
-### Pasos para levantar el entorno con Docker:
+### Requisitos
+- Docker y Docker Compose.
+- Node.js 20 o superior, solo para desarrollo sin Docker.
 
-1.  **Clonar el repositorio:**
-    ```bash
-    git clone [https://github.com/JohanCamachoDevsec/support-tickets]
-    cd support-tickets
-    ```
+### Con Docker
 
-2.  **Configurar variables de entorno:**
-    Copia el archivo de ejemplo `.env.example`, el cual contiene comentarios detallados sobre el propósito de cada variable, y ajusta los valores (especialmente `JWT_SECRET` y credenciales de BD si se desea personalizarlas).
-    ```bash
-    cp .env.example .env
-    ```
+1. Clonar el repositorio:
+   ```bash
+   git clone https://github.com/JohanCamachoDevsec/support-tickets
+   cd support-tickets
+   ```
 
-3.  **Construir y levantar contenedores:**
-    ```bash
-    docker compose up --build
-    ```
-    Al arrancar, el backend aplica las migraciones pendientes (`node dist/migrate.js`), así que una BD vacía queda con el esquema completo. Postgres no se expone al host; si lo necesitas en local, copia `docker-compose.override.example.yml` a `docker-compose.override.yml` (no lo hagas en producción).
+2. Configurar variables de entorno. `.env.example` documenta cada variable; `JWT_SECRET` y `FRONTEND_URL` son obligatorias y el backend no arranca sin ellas.
+   ```bash
+   cp .env.example .env
+   ```
 
-4.  **Acceder a la aplicación:**
-    La aplicación estará disponible en `http://localhost`. El proxy de Nginx se encargará de redirigir el tráfico al frontend y las peticiones `/api` al backend.
+3. Construir y levantar:
+   ```bash
+   docker compose up --build
+   ```
+   Al arrancar, el backend aplica las migraciones pendientes (`node dist/migrate.js`), así que una BD vacía queda con el esquema completo. Postgres no se expone al host; si lo necesitas en local, copia `docker-compose.override.example.yml` a `docker-compose.override.yml` (no en producción).
 
-### Desarrollo Local (sin Docker)
+4. Abrir `http://localhost`. Nginx sirve el frontend y redirige `/api` al backend.
 
-Si prefieres trabajar fuera de contenedores:
-1.  **Backend:** `cd backend && npm install && npm run dev`
-2.  **Frontend:** `cd frontend && npm install && npm run dev`
-*(Nota: Requiere una instancia de PostgreSQL corriendo localmente).*
+### Desarrollo local (sin Docker)
 
-Con `NODE_ENV=development` TypeORM sincroniza el esquema y loguea el SQL; en cualquier otro entorno ambos están apagados y el esquema solo cambia por migraciones:
+Requiere un PostgreSQL accesible con los datos de `.env`.
+
+1. Backend: `cd backend && npm install && npm run dev`
+2. Frontend: `cd frontend && npm install && npm run dev`
+
+Con `NODE_ENV=development` TypeORM sincroniza el esquema y loguea el SQL; en cualquier otro entorno ambos están desactivados y el esquema solo cambia por migraciones:
 - `npm run migration:generate -- src/migrations/NombreDelCambio`: genera una migración comparando las entidades con la BD.
 - `npm run migration:run` / `npm run migration:revert`: aplica o revierte migraciones (desde `src`, con tsx).
 
-## Pruebas y Validación
+## Tests y lint
 
-El sistema incluye una suite de pruebas para validar la robustez de la lógica de negocio y las restricciones de seguridad:
+```bash
+cd backend
+npm test           # Vitest, una pasada (npm run test:watch para modo watch)
+npm run lint       # ESLint
 
-- `npm run test-db`: Valida la conexión y esquemas de base de datos.
-- `npm run test-auth`: Prueba el flujo de registro y autenticación JWT.
-- `npm run test-ticket`: Valida la creación y flujo básico de tickets.
-- `npm run test-violations`: Verifica que se respeten las restricciones de la máquina de estados y privacidad (ej: un cliente no puede ver tickets ajenos ni saltarse estados).
+cd ../frontend
+npm run lint       # ESLint
+```
 
-## Auditoría
-Gracias a los `Subscribers` de TypeORM, cada cambio significativo en un ticket (estado, prioridad, asignación) genera automáticamente una entrada en la tabla `TicketHistory`, registrando qué usuario realizó el cambio y en qué fecha.
+Los tests del backend levantan la app Express con Supertest y mockean el acceso a datos, así que no necesitan una BD. Cubren login, expiración del token, rate limit, CORS, validación de entorno y de params, permisos sobre tickets, asignación y claim.
 
-## Deuda Técnica Conocida
+## Historial de cambios (auditoría)
 
-- **Patrón Repository:** Actualmente los servicios dependen directamente de `AppDataSource.getRepository()` de TypeORM → La solución planeada es crear interfaces `IRepository` que abstraigan el ORM, desacoplando la lógica de negocio de la persistencia.
-- **DTOs (Data Transfer Objects):**
-Actualmente los servicios retornan entidades de TypeORM directamente, lo que significa
-que la forma de la respuesta está acoplada al modelo de base de datos.
+Un subscriber de TypeORM (`TicketSubscriber`) compara la entidad antes y después de cada `save()` y escribe una fila en `TicketHistory` por cada cambio de estado, prioridad o agente asignado, con el usuario que lo hizo y la fecha. El claim usa un `UPDATE` condicional que no pasa por el subscriber, así que escribe su entrada de historial él mismo.
+
+## Decisiones y trade-offs
+
+- **Zod como única capa de validación.** Valida body, params, query y variables de entorno con los mismos esquemas, y los tipos se infieren de ellos. Se descartó class-validator/class-transformer para no tener dos sistemas de validación ni decoradores en las entidades.
+- **Controladores como funciones exportadas.** Los controladores no tienen estado; las clases solo añadían `this` y binding sin aportar nada. La lógica vive en los servicios.
+- **Auditoría con subscriber en vez de llamadas explícitas.** Ningún servicio puede olvidarse de registrar un cambio hecho con `save()`. El coste es que las escrituras que no pasan por `save()` (query builder) quedan fuera y tienen que registrarse a mano, como hace el claim.
+- **Rol leído de la BD en cada petición.** El JWT solo identifica al usuario; el middleware lo carga desde la BD y autoriza con su rol actual. Un cambio de rol o un usuario eliminado tiene efecto inmediato a cambio de una consulta por petición.
+- **Migraciones en vez de `synchronize`.** `synchronize` solo está activo en desarrollo. En producción el esquema cambia únicamente con migraciones versionadas, que el contenedor aplica al arrancar.
+- **Claim atómico.** Tomar un ticket es un `UPDATE ... WHERE assignedTo IS NULL AND status != 'CLOSED'`; si dos agentes lo intentan a la vez, solo uno gana y el otro recibe `409`.
+- **Seguridad HTTP.** CORS solo acepta el origen de `FRONTEND_URL` y el login tiene rate limit por IP (10 intentos cada 15 minutos).
+- **Formato de error único.** Todos los errores pasan por un `errorHandler` que responde `{ success, code, message, details, timestamp }`; el frontend muestra el `message` del backend.
+
+## Deuda técnica conocida
+
+- **Acceso a datos acoplado a TypeORM.** Los servicios usan `AppDataSource.getRepository()` directamente. Una interfaz de repositorio permitiría testear los servicios sin mockear TypeORM.
+- **Sin DTOs de respuesta.** La API devuelve entidades de TypeORM, así que la forma de la respuesta depende del modelo de BD.
+- **Sin tests contra una BD real.** Los tests mockean la capa de datos; las migraciones, las relaciones y el `UPDATE` condicional del claim no se prueban contra Postgres.
+- **Frontend sin tests.** Solo tiene lint y chequeo de tipos en el build.
+- **JWT en `localStorage`.** Es accesible desde JavaScript ante un XSS; una cookie `httpOnly` lo evitaría, con el coste de gestionar CSRF. Tampoco hay refresh token: la sesión dura 24 h.
+- **Rate limit en memoria.** El contador vive en el proceso; con varias instancias del backend haría falta un store compartido (p. ej. Redis).
