@@ -3,10 +3,6 @@ import type { Relation } from 'typeorm';
 import type { User } from './User.js';
 import type { Ticket } from './Ticket.js';
 
-/**
- * Entidad que representa un comentario en un ticket.
- * Se incluye la funcionalidad de comentarios internos/ocultos entre agentes.
- */
 @Entity()
 export class TicketComment {
   @PrimaryGeneratedColumn()

@@ -31,7 +31,6 @@ export default function RegisterPage() {
         toast.success('Cuenta creada con éxito', {
           description: '¡Bienvenido! Serás redirigido en un momento.',
         });
-        // Redirigir después de mostrar el mensaje de éxito por un momento
         setTimeout(() => {
           navigate('/dashboard');
         }, 2000);
@@ -44,7 +43,6 @@ export default function RegisterPage() {
     });
   };
 
-  // Obtener mensaje de error genérico para el usuario
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12 dark:bg-gray-950">
       <Card className="w-full max-w-md">

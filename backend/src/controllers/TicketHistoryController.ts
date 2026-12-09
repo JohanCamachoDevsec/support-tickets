@@ -6,13 +6,6 @@ import { NotFoundError, ForbiddenError } from '../errors/AppError.js';
 import { idParamsSchema } from '../validations/CommonValidation.js';
 import { auditQuerySchema } from '../validations/AuditValidation.js';
 
-/**
- * Controlador de Historial de Tickets.
- */
-
-/**
- * Obtiene el historial de un ticket específico.
- */
 export const getTicketHistory = async (req: AuthRequest, res: Response): Promise<void> => {
   const { id: ticketId } = idParamsSchema.parse(req.params);
 
@@ -32,10 +25,6 @@ export const getTicketHistory = async (req: AuthRequest, res: Response): Promise
   res.json(history);
 };
 
-/**
- * Obtiene la auditoría global de todo el sistema.
- * Solo para administradores.
- */
 export const getGlobalAudit = async (req: AuthRequest, res: Response): Promise<void> => {
   const filters = auditQuerySchema.parse(req.query);
 

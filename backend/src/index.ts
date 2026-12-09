@@ -6,7 +6,6 @@ import { createApp } from './app.js';
 const PORT = process.env.PORT || 3000;
 const app = createApp();
 
-// Inicialización de la base de datos y arranque del servidor
 AppDataSource.initialize()
   .then(() => {
     console.log('Conexión a la base de datos establecida correctamente');

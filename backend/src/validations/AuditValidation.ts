@@ -4,9 +4,6 @@ const isoDate = z.iso
   .date({ error: 'La fecha debe tener formato AAAA-MM-DD' })
   .transform((value) => new Date(value));
 
-/**
- * Filtros de la auditoría global (query string).
- */
 export const auditQuerySchema = z.object({
   userId: z.coerce
     .number({ error: 'El ID de usuario debe ser un número' })

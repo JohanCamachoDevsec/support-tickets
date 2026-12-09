@@ -18,15 +18,8 @@ import {
 import { Search, X } from 'lucide-react';
 import type { TicketHistory } from '@/types/TicketHistory';
 
-/**
- * Definición de los campos permitidos en la auditoría.
- * Actualmente el sistema trackea cambios de estado, prioridad y agente asignado.
- */
 export type AuditField = 'status' | 'priority' | 'assignedTo';
 
-/**
- * Interfaz estricta para los registros de auditoría que devuelve auditService.
- */
 export interface StrictAuditEntry extends Omit<TicketHistory, 'field'> {
   field: AuditField;
 }
@@ -49,13 +42,9 @@ export function AuditLog() {
     queryFn: () => auditService.getGlobalAudit(appliedFilters),
   });
 
-  // Cast a la interfaz estricta solicitada.
-  // Se asume que el backend solo envía campos de auditoría válidos ('status', 'priority', 'assignedTo').
+  // El backend solo audita 'status', 'priority' y 'assignedTo', así que el cast es seguro.
   const auditData = data as StrictAuditEntry[] | undefined;
 
-  /**
-   * Extrae los tickets únicos de los datos cargados.
-   */
   const uniqueTickets = useMemo(() => {
     if (!auditData) return [];
     const ticketsMap = new Map<number, { id: number; title: string }>();
@@ -67,9 +56,6 @@ export function AuditLog() {
     return Array.from(ticketsMap.values()).sort((a, b) => a.id - b.id);
   }, [auditData]);
 
-  /**
-   * Filtra los datos de auditoría en el frontend por ticket.
-   */
   const filteredAuditData = useMemo(() => {
     if (!auditData) return [];
     if (ticketIdFilter === "all") return auditData;
@@ -100,9 +86,6 @@ export function AuditLog() {
     return <span className="text-xs truncate max-w-[150px] inline-block">{value}</span>;
   };
 
-  /**
-   * Traduce el nombre técnico del campo a uno legible.
-   */
   const getFieldName = (field: AuditField) => {
     const fields: Record<AuditField, string> = {
       status: 'Estado',

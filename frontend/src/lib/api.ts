@@ -7,7 +7,6 @@ const api = axios.create({
   },
 });
 
-// Interceptor para añadir el token a las peticiones
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');

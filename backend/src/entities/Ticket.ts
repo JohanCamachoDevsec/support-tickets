@@ -11,9 +11,6 @@ import {
 import type { User } from './User.js';
 import type { TicketComment } from './TicketComment.js';
 import type { TicketHistory } from './TicketHistory.js';
-/**
- * Estados posibles.
- */
 export enum TicketStatus {
   OPEN = 'OPEN',
   IN_PROGRESS = 'IN_PROGRESS',
@@ -21,19 +18,12 @@ export enum TicketStatus {
   REOPENED = 'REOPENED',
 }
 
-/**
- * Prioridades posibles.
- */
 export enum TicketPriority {
   LOW = 'LOW',
   MEDIUM = 'MEDIUM',
   HIGH = 'HIGH',
 }
 
-/**
- * Entidad que representa un ticket.
- * Con Enums para estados y prioridades.
- */
 @Entity()
 export class Ticket {
   @PrimaryGeneratedColumn()
@@ -60,16 +50,16 @@ export class Ticket {
   priority!: TicketPriority;
 
   @ManyToOne('User', (user: User) => user.createdTickets)
-  createdBy!: Relation<User>; // 👈
+  createdBy!: Relation<User>;
 
   @ManyToOne('User', (user: User) => user.assignedTickets, { nullable: true })
-  assignedTo!: Relation<User> | null; // 👈
+  assignedTo!: Relation<User> | null;
 
   @OneToMany('TicketComment', (comment: TicketComment) => comment.ticket)
-  comments!: Relation<TicketComment[]>; // 👈
+  comments!: Relation<TicketComment[]>;
 
   @OneToMany('TicketHistory', (history: TicketHistory) => history.ticket)
-  history!: Relation<TicketHistory[]>; // 👈
+  history!: Relation<TicketHistory[]>;
 
   @CreateDateColumn()
   createdAt!: Date;
