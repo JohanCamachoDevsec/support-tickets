@@ -3,7 +3,12 @@ import { Ticket, TicketStatus, TicketPriority } from '../entities/Ticket.js';
 import { TicketComment } from '../entities/TicketComment.js';
 import { User, UserRole } from '../entities/User.js';
 import type { Repository, FindManyOptions } from 'typeorm';
-import { ForbiddenError, NotFoundError, BusinessRuleError } from '../errors/AppError.js';
+import {
+  ForbiddenError,
+  NotFoundError,
+  BusinessRuleError,
+  ConflictError,
+} from '../errors/AppError.js';
 
 /**
  * Servicio encargado de gestionar la lógica de negocio de los Tickets.
@@ -169,6 +174,39 @@ export class TicketService {
     ticket.updatedBy = admin;
 
     return await this.repository.save(ticket);
+  }
+
+  /**
+   * Un AGENT toma un ticket sin dueño de la cola común.
+   * El update es atómico: solo aplica si el ticket sigue sin asignar y no está cerrado,
+   * así que de dos claims concurrentes exactamente uno afecta la fila.
+   * No cambia el estado del ticket.
+   */
+  async claimTicket(ticketId: number, agent: User): Promise<Ticket> {
+    const result = await this.repository
+      .createQueryBuilder()
+      .update(Ticket)
+      .set({ assignedTo: { id: agent.id } })
+      .where('id = :id', { id: ticketId })
+      .andWhere('"assignedToId" IS NULL')
+      .andWhere('status != :closed', { closed: TicketStatus.CLOSED })
+      .execute();
+
+    if (!result.affected) {
+      const ticket = await this.repository.findOne({ where: { id: ticketId } });
+      if (!ticket) throw new NotFoundError('Ticket');
+      if (ticket.status === TicketStatus.CLOSED) {
+        throw new ConflictError('No se puede tomar un ticket cerrado.', 'TICKET_CLOSED');
+      }
+      throw new ConflictError('El ticket ya tiene un agente asignado.', 'TICKET_ALREADY_ASSIGNED');
+    }
+
+    const claimed = await this.repository.findOne({
+      where: { id: ticketId },
+      relations: ['createdBy', 'assignedTo'],
+    });
+    if (!claimed) throw new NotFoundError('Ticket');
+    return claimed;
   }
 
   /**

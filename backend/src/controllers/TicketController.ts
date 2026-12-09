@@ -72,6 +72,13 @@ export const addComment = async (req: AuthRequest, res: Response) => {
   res.status(201).json(comment);
 };
 
+export const claimTicket = async (req: AuthRequest, res: Response) => {
+  const { id } = idParamsSchema.parse(req.params);
+  const agent = await getUserEntity(req);
+  const ticket = await ticketService.claimTicket(id, agent);
+  res.json(ticket);
+};
+
 export const assignTicket = async (req: AuthRequest, res: Response) => {
   const { id } = idParamsSchema.parse(req.params);
   const validatedData = assignTicketSchema.parse(req.body);
