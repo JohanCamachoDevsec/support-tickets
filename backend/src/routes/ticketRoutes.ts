@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as ticketController from '../controllers/TicketController.js';
-import { ticketHistoryController } from '../controllers/TicketHistoryController.js';
+import * as ticketHistoryController from '../controllers/TicketHistoryController.js';
 import { authenticate, authorize } from '../middlewares/AuthMiddleware.js';
 import { UserRole } from '../entities/User.js';
 

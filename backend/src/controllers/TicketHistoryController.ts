@@ -9,39 +9,36 @@ import { auditQuerySchema } from '../validations/AuditValidation.js';
 /**
  * Controlador de Historial de Tickets.
  */
-export class TicketHistoryController {
-  /**
-   * Obtiene el historial de un ticket específico.
-   */
-  async getTicketHistory(req: AuthRequest, res: Response): Promise<void> {
-    const { id: ticketId } = idParamsSchema.parse(req.params);
 
-    const user = requireUser(req);
+/**
+ * Obtiene el historial de un ticket específico.
+ */
+export const getTicketHistory = async (req: AuthRequest, res: Response): Promise<void> => {
+  const { id: ticketId } = idParamsSchema.parse(req.params);
 
-    const ticket = await ticketService.getTicketById(ticketId, user);
+  const user = requireUser(req);
 
-    if (!ticket) {
-      throw new NotFoundError('Ticket');
-    }
+  const ticket = await ticketService.getTicketById(ticketId, user);
 
-    if (!canSeeHistory(ticket, user)) {
-      throw new ForbiddenError('No tienes permisos para ver el historial de este ticket');
-    }
-
-    const history = await ticketHistoryService.getTicketHistory(ticketId);
-    res.json(history);
+  if (!ticket) {
+    throw new NotFoundError('Ticket');
   }
 
-  /**
-   * Obtiene la auditoría global de todo el sistema.
-   * Solo para administradores.
-   */
-  async getGlobalAudit(req: AuthRequest, res: Response): Promise<void> {
-    const filters = auditQuerySchema.parse(req.query);
-
-    const history = await ticketHistoryService.getGlobalAudit(filters);
-    res.json(history);
+  if (!canSeeHistory(ticket, user)) {
+    throw new ForbiddenError('No tienes permisos para ver el historial de este ticket');
   }
-}
 
-export const ticketHistoryController = new TicketHistoryController();
+  const history = await ticketHistoryService.getTicketHistory(ticketId);
+  res.json(history);
+};
+
+/**
+ * Obtiene la auditoría global de todo el sistema.
+ * Solo para administradores.
+ */
+export const getGlobalAudit = async (req: AuthRequest, res: Response): Promise<void> => {
+  const filters = auditQuerySchema.parse(req.query);
+
+  const history = await ticketHistoryService.getGlobalAudit(filters);
+  res.json(history);
+};
