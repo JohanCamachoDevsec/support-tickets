@@ -8,7 +8,7 @@ import { Ticket } from '../entities/Ticket.js';
 import { TicketHistory } from '../entities/TicketHistory.js';
 import { User } from '../entities/User.js';
 
-type AgentRef = { id: number; name?: string } | null | undefined;
+type AgentRef = { id: number | null; name?: string } | null | undefined;
 
 /**
  * Suscriptor para registrar cambios de estado, prioridad y agente asignado en un historial.
@@ -41,7 +41,8 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
     }
 
     // Comparamos el agente asignado por id. TypeORM carga la relación en
-    // `databaseEntity` solo como `{ id }` (o null), así que resolvemos los nombres.
+    // `databaseEntity` solo como `{ id }`, y como `{ id: null }` si la FK es NULL
+    // (nunca como null), así que normalizamos y resolvemos los nombres.
     if (entity.assignedTo !== undefined) {
       const oldAgent: AgentRef = databaseEntity.assignedTo;
       const newAgent: AgentRef = entity.assignedTo;
@@ -63,7 +64,9 @@ export class TicketSubscriber implements EntitySubscriberInterface<Ticket> {
    * Devuelve el nombre del agente, o null si el ticket queda sin asignar.
    */
   private async resolveAgentName(manager: EntityManager, agent: AgentRef): Promise<string | null> {
-    if (!agent) return null;
+    // `{ id: null }` no debe llegar a findOneBy: TypeORM ignora la condición y devolvería
+    // el primer usuario de la tabla.
+    if (agent?.id == null) return null;
     if (agent.name) return agent.name;
     const user = await manager.findOneBy(User, { id: agent.id });
     return user?.name ?? `#${agent.id}`;

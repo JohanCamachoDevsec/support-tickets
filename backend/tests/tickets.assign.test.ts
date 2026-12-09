@@ -12,7 +12,7 @@ const users = new Map<number, UserRow>();
 const history: Array<Record<string, unknown>> = [];
 
 // In-memory stand-in for Postgres. `save` mimics TypeORM: it loads the database entity
-// with relation ids only (`{ id }`), persists the change and then fires the real
+// with relation ids only (`{ id }`, even when the FK is NULL), persists the change and then fires the real
 // TicketSubscriber.afterUpdate, so the audit path is exercised end to end.
 const manager = {
   findOneBy: async (_entity: unknown, { id }: { id: number }) => users.get(id) ?? null,
@@ -36,7 +36,8 @@ vi.mock('../src/config/database.js', () => ({
           id: row.id,
           status: row.status,
           priority: row.priority,
-          assignedTo: row.assignedToId === null ? null : { id: row.assignedToId },
+          // Same shape TypeORM's relation-id loader gives: { id: null } when the FK is NULL.
+          assignedTo: { id: row.assignedToId },
         };
         row.assignedToId = entity.assignedTo?.id ?? null;
         await subscriber.afterUpdate({
