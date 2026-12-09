@@ -16,6 +16,13 @@ describe('parseEnv', () => {
     );
   });
 
+  it.each(['cambia-esto-por-un-secreto-aleatorio', 'tu_secreto_super_seguro_para_desarrollo_local'])(
+    'rejects the example JWT_SECRET %s and says how to generate one',
+    (secret) => {
+      expect(() => parseEnv({ ...valid, JWT_SECRET: secret })).toThrow(/openssl rand -hex 32/);
+    },
+  );
+
   it('fails when FRONTEND_URL is missing', () => {
     expect(() => parseEnv({ JWT_SECRET: valid.JWT_SECRET })).toThrow(/FRONTEND_URL/);
   });
