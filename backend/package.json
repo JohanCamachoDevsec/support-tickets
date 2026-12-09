@@ -17,7 +17,10 @@
     "migration:generate": "npm run typeorm -- migration:generate -d src/config/database.ts",
     "migration:run": "npm run typeorm -- migration:run -d src/config/database.ts",
     "migration:revert": "npm run typeorm -- migration:revert -d src/config/database.ts",
-    "migration:run:prod": "node dist/migrate.js"
+    "migration:run:prod": "node dist/migrate.js",
+    "seed:demo": "tsx src/seed-demo.ts",
+    "seed:demo:prod": "node dist/seed-demo.js",
+    "seed:demo:reset": "tsx src/seed-demo.ts --reset"
   },
   "keywords": [],
   "author": "",
