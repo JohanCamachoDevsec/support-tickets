@@ -21,4 +21,22 @@ api.interceptors.request.use(
   }
 );
 
+// Rutas donde un 401 significa credenciales incorrectas, no sesión expirada
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/register'];
+
+// Interceptor de respuesta: si el token ya no es válido, cerrar sesión y volver al login
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isAuthEndpoint = AUTH_ENDPOINTS.some((path) => error.config?.url?.endsWith(path));
+    if (error.response?.status === 401 && !isAuthEndpoint) {
+      localStorage.removeItem('token');
+      if (window.location.pathname !== '/login') {
+        window.location.assign('/login');
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;
