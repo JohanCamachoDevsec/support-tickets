@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import * as authController from '../controllers/AuthController.js';
 import { authenticate } from '../middlewares/AuthMiddleware.js';
+import { loginRateLimit } from '../middlewares/RateLimit.js';
 
 const router = Router();
 
@@ -8,7 +9,7 @@ const router = Router();
  * Rutas de autenticación pública
  */
 router.post('/register', authController.register);
-router.post('/login', authController.login);
+router.post('/login', loginRateLimit, authController.login);
 
 /**
  * Rutas protegida de autenticación
