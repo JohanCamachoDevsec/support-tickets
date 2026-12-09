@@ -11,6 +11,7 @@ import {
   addCommentSchema,
   assignTicketSchema,
 } from '../validations/TicketValidation.js';
+import { idParamsSchema } from '../validations/CommonValidation.js';
 
 /**
  * Helper para obtener la entidad User desde la base de datos
@@ -40,39 +41,39 @@ export const getTickets = async (req: AuthRequest, res: Response) => {
 };
 
 export const getTicket = async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const { id } = idParamsSchema.parse(req.params);
   const user = await getUserEntity(req);
-  const ticket = await ticketService.getTicketById(Number(id), user);
+  const ticket = await ticketService.getTicketById(id, user);
   if (!ticket) throw new NotFoundError('Ticket');
   res.json(ticket);
 };
 
 export const changeStatus = async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const { id } = idParamsSchema.parse(req.params);
   const validatedData = changeStatusSchema.parse(req.body);
   const user = await getUserEntity(req);
-  const ticket = await ticketService.changeStatus(Number(id), validatedData.status, user);
+  const ticket = await ticketService.changeStatus(id, validatedData.status, user);
   res.json(ticket);
 };
 
 export const updatePriority = async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const { id } = idParamsSchema.parse(req.params);
   const validatedData = updatePrioritySchema.parse(req.body);
   const user = await getUserEntity(req);
-  const ticket = await ticketService.updatePriority(Number(id), validatedData.priority, user);
+  const ticket = await ticketService.updatePriority(id, validatedData.priority, user);
   res.json(ticket);
 };
 
 export const addComment = async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const { id } = idParamsSchema.parse(req.params);
   const validatedData = addCommentSchema.parse(req.body);
   const user = await getUserEntity(req);
-  const comment = await ticketService.addComment(Number(id), validatedData, user);
+  const comment = await ticketService.addComment(id, validatedData, user);
   res.status(201).json(comment);
 };
 
 export const assignTicket = async (req: AuthRequest, res: Response) => {
-  const { id } = req.params;
+  const { id } = idParamsSchema.parse(req.params);
   const validatedData = assignTicketSchema.parse(req.body);
   const admin = await getUserEntity(req);
 
@@ -82,6 +83,6 @@ export const assignTicket = async (req: AuthRequest, res: Response) => {
     throw new BusinessRuleError('Solo se puede asignar tickets a usuarios con rol AGENTE');
   }
 
-  const ticket = await ticketService.assignTicket(Number(id), agent, admin);
+  const ticket = await ticketService.assignTicket(id, agent, admin);
   res.json(ticket);
 };

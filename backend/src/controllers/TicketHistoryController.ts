@@ -4,6 +4,8 @@ import { ticketHistoryService } from '../services/TicketHistoryService.js';
 import { ticketService } from '../services/TicketService.js';
 import { UserRole } from '../entities/User.js';
 import { UnauthorizedError, NotFoundError, ForbiddenError } from '../errors/AppError.js';
+import { idParamsSchema } from '../validations/CommonValidation.js';
+import { auditQuerySchema } from '../validations/AuditValidation.js';
 
 /**
  * Controlador de Historial de Tickets.
@@ -13,7 +15,7 @@ export class TicketHistoryController {
    * Obtiene el historial de un ticket específico.
    */
   async getTicketHistory(req: AuthRequest, res: Response): Promise<void> {
-    const ticketId = parseInt(<string>req.params.id);
+    const { id: ticketId } = idParamsSchema.parse(req.params);
 
     // Si el usuario no está en req.user, ya lo filtró el middleware authenticate.
     if (!req.user) {
@@ -48,14 +50,7 @@ export class TicketHistoryController {
    * Solo para administradores.
    */
   async getGlobalAudit(req: AuthRequest, res: Response): Promise<void> {
-    const { userId, field, startDate, endDate } = req.query;
-
-    const filters = {
-      userId: userId ? parseInt(userId as string) : undefined,
-      field: field as string,
-      startDate: startDate as string,
-      endDate: endDate as string,
-    };
+    const filters = auditQuerySchema.parse(req.query);
 
     const history = await ticketHistoryService.getGlobalAudit(filters);
     res.json(history);
