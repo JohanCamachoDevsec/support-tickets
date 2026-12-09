@@ -84,10 +84,13 @@ export const assignTicket = async (req: AuthRequest, res: Response) => {
   const validatedData = assignTicketSchema.parse(req.body);
   const admin = await getUserEntity(req);
 
-  const userRepository = AppDataSource.getRepository(User);
-  const agent = await userRepository.findOneBy({ id: validatedData.agentId });
-  if (!agent || agent.role !== UserRole.AGENT) {
-    throw new BusinessRuleError('Solo se puede asignar tickets a usuarios con rol AGENTE');
+  let agent: User | null = null;
+  if (validatedData.agentId !== null) {
+    const userRepository = AppDataSource.getRepository(User);
+    agent = await userRepository.findOneBy({ id: validatedData.agentId });
+    if (!agent || agent.role !== UserRole.AGENT) {
+      throw new BusinessRuleError('Solo se puede asignar tickets a usuarios con rol AGENTE');
+    }
   }
 
   const ticket = await ticketService.assignTicket(id, agent, admin);

@@ -1,6 +1,7 @@
 import { AppDataSource } from '../config/database.js';
 import { Ticket, TicketStatus, TicketPriority } from '../entities/Ticket.js';
 import { TicketComment } from '../entities/TicketComment.js';
+import { TicketHistory } from '../entities/TicketHistory.js';
 import { User, UserRole } from '../entities/User.js';
 import type { Repository, FindManyOptions } from 'typeorm';
 import {
@@ -159,10 +160,11 @@ export class TicketService {
   }
 
   /**
-   * Asigna un ticket a un agente específico.
+   * Asigna un ticket a un agente específico, o lo desasigna si `agent` es null.
    * Solo los administradores pueden asignar tickets.
+   * El cambio queda auditado por TicketSubscriber.
    */
-  async assignTicket(ticketId: number, agent: User, admin: User): Promise<Ticket> {
+  async assignTicket(ticketId: number, agent: User | null, admin: User): Promise<Ticket> {
     const ticket = await this.repository.findOne({ where: { id: ticketId } });
     if (!ticket) throw new NotFoundError('Ticket');
 
@@ -181,16 +183,35 @@ export class TicketService {
    * El update es atómico: solo aplica si el ticket sigue sin asignar y no está cerrado,
    * así que de dos claims concurrentes exactamente uno afecta la fila.
    * No cambia el estado del ticket.
+   *
+   * El UPDATE del query builder no dispara TicketSubscriber, así que la entrada de
+   * historial se escribe aquí, en la misma transacción que la asignación.
    */
   async claimTicket(ticketId: number, agent: User): Promise<Ticket> {
-    const result = await this.repository
-      .createQueryBuilder()
-      .update(Ticket)
-      .set({ assignedTo: { id: agent.id } })
-      .where('id = :id', { id: ticketId })
-      .andWhere('"assignedToId" IS NULL')
-      .andWhere('status != :closed', { closed: TicketStatus.CLOSED })
-      .execute();
+    const result = await AppDataSource.transaction(async (manager) => {
+      const updated = await manager
+        .createQueryBuilder()
+        .update(Ticket)
+        .set({ assignedTo: { id: agent.id } })
+        .where('id = :id', { id: ticketId })
+        .andWhere('"assignedToId" IS NULL')
+        .andWhere('status != :closed', { closed: TicketStatus.CLOSED })
+        .execute();
+
+      if (updated.affected) {
+        await manager.save(
+          manager.create(TicketHistory, {
+            field: 'assignedTo',
+            oldValue: null,
+            newValue: agent.name,
+            changedBy: agent,
+            ticket: { id: ticketId },
+          }),
+        );
+      }
+
+      return updated;
+    });
 
     if (!result.affected) {
       const ticket = await this.repository.findOne({ where: { id: ticketId } });
