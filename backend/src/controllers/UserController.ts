@@ -30,7 +30,7 @@ export const getUsers = async (req: Request, res: Response) => {
 };
 
 /**
- * Obtiene la lista de agentes y administradores disponibles.
+ * Obtiene la lista de agentes (rol AGENT) disponibles para asignar tickets.
  */
 export const getAgents = async (req: Request, res: Response) => {
   const agents = await userService.getAgents();
