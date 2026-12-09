@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { useUsers } from '@/hooks/useUsers';
 import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/errors';
 import { UserRole } from '@/types/User';
 
 const userSchema = z.object({
@@ -57,9 +58,9 @@ export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
         reset();
         if (onSuccess) onSuccess();
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error al crear el usuario', {
-          description: error.response?.data?.error || 'Por favor, inténtelo de nuevo.',
+          description: getApiErrorMessage(error),
         });
       },
     });

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import axios from 'axios';
+import { getApiErrorMessage } from '@/lib/errors';
 
 export default function LoginPage() {
   const { login, isLoggingIn } = useAuth();
@@ -29,11 +29,9 @@ export default function LoginPage() {
         });
         navigate('/dashboard');
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error de autenticación', {
-          description: axios.isAxiosError(error) && error.response?.status === 401
-            ? 'Correo o contraseña incorrectos'
-            : 'Ocurrió un error al intentar iniciar sesión.',
+          description: getApiErrorMessage(error, 'Ocurrió un error al intentar iniciar sesión.'),
         });
       }
     });

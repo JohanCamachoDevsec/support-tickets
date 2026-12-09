@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTickets } from '@/hooks/useTickets';
 import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/errors';
 
 const ticketSchema = z.object({
   title: z.string().min(5, 'El título debe tener al menos 5 caracteres'),
@@ -41,9 +42,9 @@ export function CreateTicketForm({ onSuccess }: CreateTicketFormProps) {
         reset();
         if (onSuccess) onSuccess();
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error al crear el ticket', {
-          description: error.response?.data?.error || 'Por favor, inténtelo de nuevo.',
+          description: getApiErrorMessage(error),
         });
       },
     });

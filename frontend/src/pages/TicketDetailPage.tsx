@@ -22,6 +22,7 @@ import { TicketHistoryList } from "@/components/TicketHistoryList";
 import { ArrowLeft, Send, MessageSquareText, RefreshCcw, CheckCircle2, PlayCircle, User as UserIcon, Lock, History } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { getApiErrorMessage } from '@/lib/errors';
 import { TicketStatus, TicketPriority } from '@/types/Ticket';
 import { UserRole } from '@/types/User';
 import * as React from "react";
@@ -52,9 +53,9 @@ export default function TicketDetailPage() {
       onSuccess: () => {
         toast.success(`Estado actualizado a ${newStatus}`);
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error al cambiar el estado', {
-          description: error.response?.data?.error || 'Por favor, inténtelo de nuevo.',
+          description: getApiErrorMessage(error),
         });
       }
     });
@@ -65,9 +66,9 @@ export default function TicketDetailPage() {
       onSuccess: () => {
         toast.success(`Prioridad actualizada a ${newPriority}`);
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error al cambiar la prioridad', {
-          description: error.response?.data?.error || 'Por favor, inténtelo de nuevo.',
+          description: getApiErrorMessage(error),
         });
       }
     });
@@ -78,9 +79,9 @@ export default function TicketDetailPage() {
       onSuccess: () => {
         toast.success('Agente asignado correctamente');
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error al asignar agente', {
-          description: error.response?.data?.error || 'Por favor, inténtelo de nuevo.',
+          description: getApiErrorMessage(error),
         });
       }
     });
@@ -96,9 +97,9 @@ export default function TicketDetailPage() {
         setCommentContent('');
         setIsInternal(false);
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error al enviar respuesta', {
-          description: error.response?.data?.error || 'Por favor, inténtelo de nuevo.',
+          description: getApiErrorMessage(error),
         });
       }
     });

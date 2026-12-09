@@ -9,7 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import axios from 'axios';
+import { getApiErrorMessage } from '@/lib/errors';
 
 export default function RegisterPage() {
   const { register: registerUser, isRegistering} = useAuth();
@@ -36,11 +36,9 @@ export default function RegisterPage() {
           navigate('/dashboard');
         }, 2000);
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error('Error al registrarse', {
-          description: axios.isAxiosError(error) && error.response?.data?.error
-            ? error.response.data.error
-            : 'Por favor, revisa tus datos e intenta de nuevo.',
+          description: getApiErrorMessage(error, 'Por favor, revisa tus datos e intenta de nuevo.'),
         });
       }
     });
