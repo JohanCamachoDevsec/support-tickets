@@ -1,10 +1,15 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { AppDataSource } from '../config/database.js';
+import { env, JWT_EXPIRES_IN } from '../config/env.js';
 import { User, UserRole } from '../entities/User.js';
 import { BusinessRuleError, UnauthorizedError, NotFoundError } from '../errors/AppError.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your_secret_key';
+function signToken(user: Pick<User, 'id' | 'email' | 'role'>): string {
+  return jwt.sign({ userId: user.id, email: user.email, role: user.role }, env.JWT_SECRET, {
+    expiresIn: JWT_EXPIRES_IN,
+  });
+}
 
 /**
  * Registra un nuevo usuario en el sistema.
@@ -40,9 +45,7 @@ export async function register(body: RegisterInput) {
   await userRepository.save(user);
 
   // Generar token JWT
-  const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, JWT_SECRET, {
-    expiresIn: '12h',
-  });
+  const token = signToken(user);
 
   return { user: { id: user.id, name: user.name, email: user.email, role: user.role }, token };
 }
@@ -72,9 +75,7 @@ export async function login(email: string, password: string) {
   }
 
   // Generar token JWT con payload enriquecido para roles
-  const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, JWT_SECRET, {
-    expiresIn: '24h',
-  });
+  const token = signToken(user);
 
   return {
     user: { id: user.id, name: user.name, email: user.email, role: user.role },
