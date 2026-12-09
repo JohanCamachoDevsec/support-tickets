@@ -116,7 +116,7 @@ export function CreateUserForm({ onSuccess }: CreateUserFormProps) {
         <Label htmlFor="role">Rol</Label>
         <Select
           value={selectedRole}
-          onValueChange={(value) => setValue('role', value as any)}
+          onValueChange={(value) => setValue('role', value as UserRole)}
         >
           <SelectTrigger className={errors.role ? 'border-destructive focus-visible:ring-destructive' : ''}>
             <SelectValue placeholder="Selecciona un rol" />
