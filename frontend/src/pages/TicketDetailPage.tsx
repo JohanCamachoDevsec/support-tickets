@@ -27,6 +27,8 @@ import { TicketStatus, TicketPriority } from '@/types/Ticket';
 import { UserRole } from '@/types/User';
 import * as React from "react";
 
+/** Valor del select de agente que representa "Sin asignar" (se envía como agentId: null). */
+const UNASSIGNED = "unassigned";
 
 export default function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -88,10 +90,11 @@ export default function TicketDetailPage() {
     });
   };
 
-  const handleAssignAgent =(agentId: string) => {
-    assignTicket.mutate(Number(agentId), {
+  const handleAssignAgent = (value: string) => {
+    const agentId = value === UNASSIGNED ? null : Number(value);
+    assignTicket.mutate(agentId, {
       onSuccess: () => {
-        toast.success('Agente asignado correctamente');
+        toast.success(agentId === null ? 'Ticket desasignado' : 'Agente asignado correctamente');
       },
       onError: (error) => {
         toast.error('Error al asignar agente', {
@@ -295,7 +298,7 @@ export default function TicketDetailPage() {
                     <span className="text-sm font-medium text-muted-foreground">Prioridad</span>
                     {(user?.role === UserRole.ADMIN || user?.role === UserRole.AGENT) ? (
                       <Select
-                        defaultValue={ticket.priority}
+                        value={ticket.priority}
                         onValueChange={handlePriorityChange}
                         disabled={updatePriority.isPending}
                       >
@@ -319,7 +322,7 @@ export default function TicketDetailPage() {
                       <div className="flex items-center gap-2">
                         <UserIcon className="h-4 w-4 text-muted-foreground" />
                         <Select
-                          value={ticket.assignedTo?.id?.toString() || "unassigned"}
+                          value={ticket.assignedTo?.id?.toString() ?? UNASSIGNED}
                           onValueChange={handleAssignAgent}
                           disabled={assignTicket.isPending || user?.role !== UserRole.ADMIN}
                         >
@@ -327,7 +330,7 @@ export default function TicketDetailPage() {
                             <SelectValue placeholder="Asignar Agente" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="unassigned">Sin asignar</SelectItem>
+                            <SelectItem value={UNASSIGNED}>Sin asignar</SelectItem>
                             {agents?.map((agent) => (
                               <SelectItem key={agent.id} value={agent.id.toString()}>
                                 {agent.name}
