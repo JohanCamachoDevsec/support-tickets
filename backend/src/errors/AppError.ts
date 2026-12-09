@@ -70,6 +70,15 @@ export class BusinessRuleError extends AppError {
 }
 
 /**
+ * Error lanzado cuando la acción choca con el estado actual del recurso.
+ */
+export class ConflictError extends AppError {
+  constructor(message: string, code: string = 'CONFLICT') {
+    super(message, 409, code);
+  }
+}
+
+/**
  * Error genérico para fallos inesperados en la capa de persistencia/base de datos.
  * Oculta detalles sensibles del error original.
  */

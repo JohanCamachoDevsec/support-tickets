@@ -38,6 +38,11 @@ export const ticketService = {
     return response.data;
   },
 
+  claimTicket: async (id: number): Promise<Ticket> => {
+    const response = await api.post<Ticket>(`/tickets/${id}/claim`);
+    return response.data;
+  },
+
   assignTicket: async (id: number, agentId: number): Promise<Ticket> => {
     const response = await api.patch<Ticket>(`/tickets/${id}/assign`, { agentId });
     return response.data;

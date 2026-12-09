@@ -29,6 +29,7 @@ router.patch(
   ticketController.updatePriority,
 );
 router.post('/:id/comments', ticketController.addComment);
+router.post('/:id/claim', authorize([UserRole.AGENT]), ticketController.claimTicket);
 router.patch('/:id/assign', authorize([UserRole.ADMIN]), ticketController.assignTicket);
 
 export default router;

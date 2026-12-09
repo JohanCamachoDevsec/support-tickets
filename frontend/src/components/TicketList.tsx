@@ -13,15 +13,16 @@ import { Badge } from '@/components/ui/badge';
 
 interface TicketListProps {
   tickets: Ticket[];
+  emptyMessage?: string;
 }
 
-export function TicketList({ tickets }: TicketListProps) {
+export function TicketList({ tickets, emptyMessage = 'No tienes tickets creados aún.' }: TicketListProps) {
   const navigate = useNavigate();
 
   if (tickets.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center">
-        <p className="text-muted-foreground">No tienes tickets creados aún.</p>
+        <p className="text-muted-foreground">{emptyMessage}</p>
       </div>
     );
   }
@@ -35,6 +36,7 @@ export function TicketList({ tickets }: TicketListProps) {
             <TableHead>Título</TableHead>
             <TableHead>Prioridad</TableHead>
             <TableHead>Estado</TableHead>
+            <TableHead>Asignado a</TableHead>
             <TableHead className="text-right">Fecha</TableHead>
           </TableRow>
         </TableHeader>
@@ -54,6 +56,9 @@ export function TicketList({ tickets }: TicketListProps) {
               </TableCell>
               <TableCell>
                 <StatusBadge status={ticket.status} />
+              </TableCell>
+              <TableCell className="text-muted-foreground">
+                {ticket.assignedTo?.name ?? 'Sin asignar'}
               </TableCell>
               <TableCell className="text-right text-muted-foreground">
                 {new Date(ticket.createdAt).toLocaleDateString()}

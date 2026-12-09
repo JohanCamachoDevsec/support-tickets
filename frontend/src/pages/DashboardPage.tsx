@@ -24,6 +24,7 @@ export default function DashboardPage() {
   const { useGetTickets } = useTickets();
   const { data: tickets, isLoading: ticketsLoading } = useGetTickets();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [onlyUnassigned, setOnlyUnassigned] = useState(false);
 
   if (authLoading) {
     return (
@@ -34,6 +35,8 @@ export default function DashboardPage() {
   }
 
   const isAdmin = user?.role === UserRole.ADMIN;
+  const isStaff = isAdmin || user?.role === UserRole.AGENT;
+  const visibleTickets = (tickets || []).filter((t) => !onlyUnassigned || !t.assignedTo);
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -95,14 +98,35 @@ export default function DashboardPage() {
           )}
 
           <Card className="shadow-sm">
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle>{isAdmin ? 'Todos los Tickets del Sistema' : 'Listado de Tickets'}</CardTitle>
+              {isStaff && (
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant={onlyUnassigned ? 'outline' : 'default'}
+                    onClick={() => setOnlyUnassigned(false)}
+                  >
+                    Todos
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={onlyUnassigned ? 'default' : 'outline'}
+                    onClick={() => setOnlyUnassigned(true)}
+                  >
+                    Sin asignar
+                  </Button>
+                </div>
+              )}
             </CardHeader>
             <CardContent>
               {ticketsLoading ? (
                 <p className="text-center py-4 text-muted-foreground">Cargando tickets...</p>
               ) : (
-                <TicketList tickets={tickets || []} />
+                <TicketList
+                  tickets={visibleTickets}
+                  emptyMessage={onlyUnassigned ? 'No hay tickets sin asignar.' : undefined}
+                />
               )}
             </CardContent>
           </Card>
