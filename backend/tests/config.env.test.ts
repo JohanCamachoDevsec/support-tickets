@@ -1,16 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { parseEnv } from '../src/config/env.js';
 
+const valid = { JWT_SECRET: 'a-real-secret', FRONTEND_URL: 'http://localhost:5173' };
+
 describe('parseEnv', () => {
   it('fails with a clear error when JWT_SECRET is missing', () => {
-    expect(() => parseEnv({})).toThrow(/JWT_SECRET es obligatorio/);
+    expect(() => parseEnv({ FRONTEND_URL: valid.FRONTEND_URL })).toThrow(
+      /JWT_SECRET es obligatorio/,
+    );
   });
 
   it('fails when JWT_SECRET is blank', () => {
-    expect(() => parseEnv({ JWT_SECRET: '   ' })).toThrow(/JWT_SECRET no puede estar vacío/);
+    expect(() => parseEnv({ ...valid, JWT_SECRET: '   ' })).toThrow(
+      /JWT_SECRET no puede estar vacío/,
+    );
+  });
+
+  it('fails when FRONTEND_URL is missing', () => {
+    expect(() => parseEnv({ JWT_SECRET: valid.JWT_SECRET })).toThrow(/FRONTEND_URL/);
+  });
+
+  it('fails when FRONTEND_URL is not a URL', () => {
+    expect(() => parseEnv({ ...valid, FRONTEND_URL: 'localhost' })).toThrow(/FRONTEND_URL/);
+  });
+
+  it('strips the trailing slash from FRONTEND_URL', () => {
+    expect(parseEnv({ ...valid, FRONTEND_URL: 'https://app.example.com/' }).FRONTEND_URL).toBe(
+      'https://app.example.com',
+    );
   });
 
   it('returns the validated values', () => {
-    expect(parseEnv({ JWT_SECRET: 'a-real-secret' })).toEqual({ JWT_SECRET: 'a-real-secret' });
+    expect(parseEnv(valid)).toEqual(valid);
   });
 });

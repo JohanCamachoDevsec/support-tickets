@@ -7,6 +7,7 @@ export default defineConfig({
     restoreMocks: true,
     env: {
       JWT_SECRET: 'test-secret',
+      FRONTEND_URL: 'http://localhost:5173',
     },
   },
 });
