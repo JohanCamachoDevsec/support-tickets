@@ -7,7 +7,19 @@
 
 Demo: https://supportickets.johandevsec.com
 
-Sistema de gestión de tickets de soporte (prueba técnica): ciclo de vida de incidencias con una máquina de estados, historial de cambios automático y control de acceso por roles (RBAC).
+Plataforma de tickets de soporte donde clientes abren incidencias, agentes las toman y resuelven, y administradores asignan y auditan. Cada ticket sigue una máquina de estados validada en el backend, cada cambio queda registrado automáticamente en un historial y los permisos se aplican por rol (RBAC).
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    B[Navegador] --> N[Nginx]
+    N -- "/" --> F[Frontend<br/>React + Vite]
+    N -- "/api" --> A[Backend<br/>Express + TypeORM]
+    A --> D[(PostgreSQL)]
+```
+
+En Docker Compose, Nginx es el único servicio expuesto; Postgres solo es accesible desde la red interna.
 
 ## Stack
 
@@ -42,12 +54,15 @@ Sistema de gestión de tickets de soporte (prueba técnica): ciclo de vida de in
 
 ## Máquina de estados
 
-| Estado | Transiciones permitidas |
-| --- | --- |
-| `OPEN` (inicial) | `IN_PROGRESS` |
-| `IN_PROGRESS` | `CLOSED` |
-| `CLOSED` | `REOPENED` |
-| `REOPENED` | `IN_PROGRESS`, `CLOSED` |
+```mermaid
+stateDiagram-v2
+    [*] --> OPEN
+    OPEN --> IN_PROGRESS
+    IN_PROGRESS --> CLOSED
+    CLOSED --> REOPENED
+    REOPENED --> IN_PROGRESS
+    REOPENED --> CLOSED
+```
 
 Cualquier otra transición responde `422` con código `INVALID_STATUS_TRANSITION`.
 
