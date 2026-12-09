@@ -7,12 +7,6 @@ const PORT = process.env.PORT || 3000;
 const app = createApp();
 
 // Inicialización de la base de datos y arranque del servidor
-console.log('DEBUG - Variables de DB:', {
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
-  user: process.env.DB_USER,
-  hasPassword: typeof process.env.DB_PASSWORD === 'string',
-});
 AppDataSource.initialize()
   .then(() => {
     console.log('Conexión a la base de datos establecida correctamente');
@@ -23,4 +17,6 @@ AppDataSource.initialize()
   })
   .catch((error) => {
     console.error('Error al conectar a la base de datos:', error);
+    // Sin BD no hay servidor: salir para que el orquestador reinicie el contenedor.
+    process.exit(1);
   });
