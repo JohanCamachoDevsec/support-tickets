@@ -12,6 +12,10 @@ COPY . .
 ARG VITE_API_URL
 ENV VITE_API_URL=$VITE_API_URL
 
+# Muestra las cuentas de demo en el login (debe coincidir con DEMO_MODE del backend)
+ARG VITE_DEMO_MODE=false
+ENV VITE_DEMO_MODE=$VITE_DEMO_MODE
+
 RUN npm run build
 
 # Etapa de producción con Nginx
