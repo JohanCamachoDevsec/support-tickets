@@ -9,6 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/errors';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, IS_DEMO_MODE } from '@/lib/demo';
 
 export default function LoginPage() {
   const { login, isLoggingIn } = useAuth();
@@ -16,6 +17,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginType>({
     resolver: zodResolver(LoginSchema),
@@ -48,6 +50,34 @@ export default function LoginPage() {
         </CardHeader>
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
+            {IS_DEMO_MODE && (
+              <div className="space-y-2 rounded-md border bg-muted/50 p-3 text-sm">
+                <p className="font-medium">Cuentas de demo</p>
+                <p className="text-muted-foreground">
+                  Elige un rol para rellenar el formulario. Contraseña:{' '}
+                  <code className="font-mono">{DEMO_PASSWORD}</code>. Los datos se restablecen
+                  cada día, así que puedes probar todo.
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {DEMO_ACCOUNTS.map((account) => (
+                    <Button
+                      key={account.email}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isLoggingIn}
+                      title={account.email}
+                      onClick={() => {
+                        setValue('email', account.email, { shouldValidate: true });
+                        setValue('password', DEMO_PASSWORD, { shouldValidate: true });
+                      }}
+                    >
+                      {account.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="email">Correo Electrónico</Label>
               <Input
@@ -82,12 +112,14 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={isLoggingIn}>
               {isLoggingIn ? 'Entrando...' : 'Entrar'}
             </Button>
-            <div className="text-center text-sm">
-              ¿No tienes una cuenta?{' '}
-              <Link to="/register" className="font-medium text-primary hover:underline">
-                Regístrate aquí
-              </Link>
-            </div>
+            {!IS_DEMO_MODE && (
+              <div className="text-center text-sm">
+                ¿No tienes una cuenta?{' '}
+                <Link to="/register" className="font-medium text-primary hover:underline">
+                  Regístrate aquí
+                </Link>
+              </div>
+            )}
           </CardFooter>
         </form>
       </Card>

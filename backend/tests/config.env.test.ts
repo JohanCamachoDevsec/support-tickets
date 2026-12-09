@@ -31,6 +31,15 @@ describe('parseEnv', () => {
   });
 
   it('returns the validated values', () => {
-    expect(parseEnv(valid)).toEqual(valid);
+    expect(parseEnv(valid)).toEqual({ ...valid, DEMO_MODE: false });
+  });
+
+  it('parses DEMO_MODE as a boolean', () => {
+    expect(parseEnv({ ...valid, DEMO_MODE: 'true' }).DEMO_MODE).toBe(true);
+    expect(parseEnv({ ...valid, DEMO_MODE: 'false' }).DEMO_MODE).toBe(false);
+  });
+
+  it('fails when DEMO_MODE is not a boolean', () => {
+    expect(() => parseEnv({ ...valid, DEMO_MODE: 'maybe' })).toThrow(/DEMO_MODE/);
   });
 });

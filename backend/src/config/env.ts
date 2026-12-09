@@ -10,6 +10,8 @@ const envSchema = z.object({
     .url({ error: 'FRONTEND_URL debe ser una URL válida (ej. http://localhost:5173)' })
     // El navegador envía el origen sin barra final; normalizamos para que coincida.
     .transform((url) => url.replace(/\/+$/, '')),
+  // Demo pública: bloquea registro, creación de usuarios y login de cuentas no-demo.
+  DEMO_MODE: z.stringbool({ error: 'DEMO_MODE debe ser true o false' }).default(false),
 });
 
 export type Env = z.infer<typeof envSchema>;

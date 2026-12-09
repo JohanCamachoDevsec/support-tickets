@@ -40,6 +40,15 @@ export class ForbiddenError extends AppError {
 }
 
 /**
+ * Error lanzado cuando una acción está deshabilitada en la demo pública (`DEMO_MODE`).
+ */
+export class DemoModeError extends AppError {
+  constructor(message: string = 'Esta acción está deshabilitada en la demo pública.') {
+    super(message, 403, 'DEMO_MODE_RESTRICTED');
+  }
+}
+
+/**
  * Error lanzado cuando no se encuentra un recurso.
  */
 export class NotFoundError extends AppError {
