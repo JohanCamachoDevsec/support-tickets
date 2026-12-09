@@ -2,6 +2,7 @@ import { AppDataSource } from '../config/database.js';
 import { TicketHistory } from '../entities/TicketHistory.js';
 import type { Repository, FindManyOptions } from 'typeorm';
 import { Between, Like } from 'typeorm';
+import type { AuditQuery } from '../validations/AuditValidation.js';
 
 /**
  * Servicio encargado de gestionar el historial de auditoría de los Tickets.
@@ -33,12 +34,7 @@ export class TicketHistoryService {
    *
    * @param filters Filtros de búsqueda (usuario, fecha, campo)
    */
-  async getGlobalAudit(filters?: {
-    userId?: number;
-    startDate?: string;
-    endDate?: string;
-    field?: string;
-  }): Promise<TicketHistory[]> {
+  async getGlobalAudit(filters?: AuditQuery): Promise<TicketHistory[]> {
     const queryOptions: FindManyOptions<TicketHistory> = {
       relations: ['changedBy', 'ticket'],
       order: { createdAt: 'DESC' },
@@ -61,13 +57,13 @@ export class TicketHistoryService {
       if (filters.startDate && filters.endDate) {
         queryOptions.where = {
           ...(queryOptions.where as object),
-          createdAt: Between(new Date(filters.startDate), new Date(filters.endDate)),
+          createdAt: Between(filters.startDate, filters.endDate),
         };
       } else if (filters.startDate) {
         // Si solo hay fecha de inicio, buscamos desde esa fecha hasta hoy
         queryOptions.where = {
           ...(queryOptions.where as object),
-          createdAt: Between(new Date(filters.startDate), new Date()),
+          createdAt: Between(filters.startDate, new Date()),
         };
       }
     }
