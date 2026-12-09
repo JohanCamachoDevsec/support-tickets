@@ -1,9 +1,8 @@
 import type { Response } from 'express';
-import type { AuthRequest } from '../middlewares/AuthMiddleware.js';
+import { requireUser, type AuthRequest } from '../middlewares/AuthMiddleware.js';
 import { ticketHistoryService } from '../services/TicketHistoryService.js';
-import { ticketService } from '../services/TicketService.js';
-import { UserRole } from '../entities/User.js';
-import { UnauthorizedError, NotFoundError, ForbiddenError } from '../errors/AppError.js';
+import { ticketService, canSeeHistory } from '../services/TicketService.js';
+import { NotFoundError, ForbiddenError } from '../errors/AppError.js';
 import { idParamsSchema } from '../validations/CommonValidation.js';
 import { auditQuerySchema } from '../validations/AuditValidation.js';
 
@@ -17,27 +16,15 @@ export class TicketHistoryController {
   async getTicketHistory(req: AuthRequest, res: Response): Promise<void> {
     const { id: ticketId } = idParamsSchema.parse(req.params);
 
-    // Si el usuario no está en req.user, ya lo filtró el middleware authenticate.
-    if (!req.user) {
-      throw new UnauthorizedError('No autorizado');
-    }
+    const user = requireUser(req);
 
-    // El ticketService tiene un método getTicketById que ya filtra y hace comprobaciones.
-    // Pero las reglas para el historial son: Visible para admins y agentes asignados al ticket.
-    const ticket = await ticketService.getTicketById(ticketId, {
-      id: req.user.userId,
-      role: req.user.role,
-    });
+    const ticket = await ticketService.getTicketById(ticketId, user);
 
     if (!ticket) {
       throw new NotFoundError('Ticket');
     }
 
-    const isAdmin = req.user.role === UserRole.ADMIN;
-    const isAssignedAgent =
-      req.user.role === UserRole.AGENT && ticket.assignedTo?.id === req.user.userId;
-
-    if (!isAdmin && !isAssignedAgent) {
+    if (!canSeeHistory(ticket, user)) {
       throw new ForbiddenError('No tienes permisos para ver el historial de este ticket');
     }
 

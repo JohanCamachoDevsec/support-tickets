@@ -66,6 +66,7 @@ export class TicketService {
 
   /**
    * Los usuarios CLIENT solo pueden ver sus propios tickets.
+   * El historial solo se incluye para quien puede verlo (ver `canSeeHistory`).
    */
   async getTicketById(id: number, user: Pick<User, 'id' | 'role'>): Promise<Ticket | null> {
     const ticket = await this.repository.findOne({
@@ -92,6 +93,10 @@ export class TicketService {
       ticket.comments = ticket.comments.filter((comment) => !comment.isInternal);
     }
 
+    if (!canSeeHistory(ticket, user)) {
+      delete (ticket as Partial<Ticket>).history;
+    }
+
     return ticket;
   }
 
@@ -106,7 +111,7 @@ export class TicketService {
   async changeStatus(ticketId: number, nextStatus: TicketStatus, user: User): Promise<Ticket> {
     const ticket = await this.repository.findOne({
       where: { id: ticketId },
-      relations: ['createdBy'],
+      relations: ['createdBy', 'assignedTo'],
     });
 
     if (!ticket) {
@@ -125,6 +130,8 @@ export class TicketService {
         throw new BusinessRuleError('Los clientes solo pueden reabrir tickets.');
       }
     }
+
+    assertAgentIsAssigned(ticket, user);
 
     // Los AGENTES y ADMINS pueden cambiar estados, pero validamos la máquina de estados.
     if (!this.isValidTransition(ticket.status, nextStatus)) {
@@ -246,7 +253,7 @@ export class TicketService {
   ): Promise<TicketComment> {
     const ticket = await this.repository.findOne({
       where: { id: ticketId },
-      relations: ['createdBy'],
+      relations: ['createdBy', 'assignedTo'],
     });
 
     if (!ticket) {
@@ -257,6 +264,8 @@ export class TicketService {
     if (user.role === UserRole.CLIENT && ticket.createdBy.id !== user.id) {
       throw new ForbiddenError('No puedes comentar en tickets ajenos.');
     }
+
+    assertAgentIsAssigned(ticket, user);
 
     const commentRepository = AppDataSource.getRepository(TicketComment);
 
@@ -301,3 +310,27 @@ export class TicketService {
 
 // Exportamos una instancia única para ser consumida por los controladores.
 export const ticketService = new TicketService();
+
+/**
+ * Regla de acceso: el historial de un ticket es visible para ADMIN y para el AGENT asignado.
+ */
+export function canSeeHistory(
+  ticket: Pick<Ticket, 'assignedTo'>,
+  user: Pick<User, 'id' | 'role'>,
+): boolean {
+  if (user.role === UserRole.ADMIN) return true;
+  return user.role === UserRole.AGENT && ticket.assignedTo?.id === user.id;
+}
+
+/**
+ * Regla de acceso: un AGENT solo trabaja (cambia estado, comenta) tickets asignados a él.
+ * Para trabajar uno sin asignar debe tomarlo antes con `POST /tickets/:id/claim`.
+ */
+function assertAgentIsAssigned(
+  ticket: Pick<Ticket, 'assignedTo'>,
+  user: Pick<User, 'id' | 'role'>,
+) {
+  if (user.role === UserRole.AGENT && ticket.assignedTo?.id !== user.id) {
+    throw new ForbiddenError('Solo el agente asignado puede trabajar este ticket. Tómalo primero.');
+  }
+}
