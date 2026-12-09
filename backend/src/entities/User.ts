@@ -6,7 +6,6 @@ import {
   UpdateDateColumn,
   OneToMany,
 } from 'typeorm';
-import { IsEmail, IsEnum, IsNotEmpty, MinLength } from 'class-validator';
 import type { Relation } from 'typeorm';
 import { Ticket } from './Ticket.js';
 import type { TicketComment } from './TicketComment.js';
@@ -30,16 +29,12 @@ export class User {
   id!: number;
 
   @Column({ type: 'varchar' })
-  @IsNotEmpty({ message: 'El nombre es obligatorio' })
   name!: string;
 
   @Column({ type: 'varchar', unique: true })
-  @IsEmail({}, { message: 'El email debe ser válido' })
   email!: string;
 
   @Column({ type: 'varchar', select: false }) // La contraseña no se incluye en consultas por defecto
-  @IsNotEmpty({ message: 'La contraseña es obligatoria' })
-  @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres' })
   password!: string;
 
   @Column({
@@ -47,7 +42,6 @@ export class User {
     enum: UserRole,
     default: UserRole.CLIENT,
   })
-  @IsEnum(UserRole, { message: 'Rol no válido' })
   role!: UserRole;
 
   @OneToMany(() => Ticket, (ticket) => ticket.createdBy)

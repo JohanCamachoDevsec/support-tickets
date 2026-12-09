@@ -8,7 +8,6 @@ import {
   OneToMany,
   type Relation,
 } from 'typeorm';
-import { IsEnum, IsNotEmpty } from 'class-validator';
 import type { User } from './User.js';
 import type { TicketComment } from './TicketComment.js';
 import type { TicketHistory } from './TicketHistory.js';
@@ -41,11 +40,9 @@ export class Ticket {
   id!: number;
 
   @Column({ type: 'varchar' })
-  @IsNotEmpty({ message: 'El título es obligatorio' })
   title!: string;
 
   @Column('text')
-  @IsNotEmpty({ message: 'La descripción es obligatoria' })
   description!: string;
 
   @Column({
@@ -53,7 +50,6 @@ export class Ticket {
     enum: TicketStatus,
     default: TicketStatus.OPEN,
   })
-  @IsEnum(TicketStatus, { message: 'Estado no válido' })
   status!: TicketStatus;
 
   @Column({
@@ -61,7 +57,6 @@ export class Ticket {
     enum: TicketPriority,
     default: TicketPriority.MEDIUM,
   })
-  @IsEnum(TicketPriority, { message: 'Prioridad no válida' })
   priority!: TicketPriority;
 
   @ManyToOne('User', (user: User) => user.createdTickets)
