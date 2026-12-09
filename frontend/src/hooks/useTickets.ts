@@ -66,6 +66,16 @@ export const useTickets = () => {
     });
   };
 
+  const useClaimTicket = (ticketId: number) => {
+    return useMutation({
+      mutationFn: () => ticketService.claimTicket(ticketId),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['ticket', ticketId] });
+        queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      },
+    });
+  };
+
   const useAssignTicket = (ticketId: number) => {
     return useMutation({
       mutationFn: (agentId: number) => ticketService.assignTicket(ticketId, agentId),
@@ -84,6 +94,7 @@ export const useTickets = () => {
     useAddComment,
     useChangeStatus,
     useUpdatePriority,
+    useClaimTicket,
     useAssignTicket,
   };
 };

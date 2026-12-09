@@ -19,7 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TicketHistoryList } from "@/components/TicketHistoryList";
-import { ArrowLeft, Send, MessageSquareText, RefreshCcw, CheckCircle2, PlayCircle, User as UserIcon, Lock, History } from 'lucide-react';
+import { ArrowLeft, Send, MessageSquareText, RefreshCcw, CheckCircle2, PlayCircle, User as UserIcon, Lock, History, Hand } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/lib/errors';
@@ -32,7 +32,7 @@ export default function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { useGetTicket, useAddComment, useChangeStatus, useUpdatePriority, useAssignTicket } = useTickets();
+  const { useGetTicket, useAddComment, useChangeStatus, useUpdatePriority, useClaimTicket, useAssignTicket } = useTickets();
   const { useGetAgents } = useUsers();
 
   const { data: ticket, isLoading, error } = useGetTicket(Number(id));
@@ -43,6 +43,7 @@ export default function TicketDetailPage() {
   const addComment = useAddComment(Number(id));
   const changeStatus = useChangeStatus(Number(id));
   const updatePriority = useUpdatePriority(Number(id));
+  const claimTicket = useClaimTicket(Number(id));
   const assignTicket = useAssignTicket(Number(id));
 
   const [commentContent, setCommentContent] = useState('');
@@ -74,7 +75,20 @@ export default function TicketDetailPage() {
     });
   };
 
-  const handleAssignAgent = (agentId: string) => {
+  const handleClaim = () => {
+    claimTicket.mutate(undefined, {
+      onSuccess: () => {
+        toast.success('Ticket tomado: ahora eres el agente asignado');
+      },
+      onError: (error) => {
+        toast.error('No se pudo tomar el ticket', {
+          description: getApiErrorMessage(error),
+        });
+      }
+    });
+  };
+
+  const handleAssignAgent =(agentId: string) => {
     assignTicket.mutate(Number(agentId), {
       onSuccess: () => {
         toast.success('Agente asignado correctamente');
@@ -305,7 +319,7 @@ export default function TicketDetailPage() {
                       <div className="flex items-center gap-2">
                         <UserIcon className="h-4 w-4 text-muted-foreground" />
                         <Select
-                          defaultValue={ticket.assignedTo?.id?.toString() || "unassigned"}
+                          value={ticket.assignedTo?.id?.toString() || "unassigned"}
                           onValueChange={handleAssignAgent}
                           disabled={assignTicket.isPending || user?.role !== UserRole.ADMIN}
                         >
@@ -329,6 +343,16 @@ export default function TicketDetailPage() {
                 <div className="pt-4 border-t flex flex-col gap-2">
                   {user?.role === UserRole.AGENT && (
                     <>
+                      {!ticket.assignedTo && ticket.status !== TicketStatus.CLOSED && (
+                        <Button
+                          className="w-full"
+                          variant="secondary"
+                          onClick={handleClaim}
+                          disabled={claimTicket.isPending}
+                        >
+                          <Hand className="mr-2 h-4 w-4" /> Tomar Ticket
+                        </Button>
+                      )}
                       {(ticket.status === TicketStatus.OPEN || ticket.status === TicketStatus.REOPENED) && (
                         <Button
                           className="w-full"
