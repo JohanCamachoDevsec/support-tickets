@@ -6,6 +6,7 @@ import userRoutes from './routes/userRoutes.js';
 import ticketRoutes from './routes/ticketRoutes.js';
 import auditRoutes from './routes/auditRoutes.js';
 import { errorHandler } from './middlewares/ErrorHandler.js';
+import { env } from './config/env.js';
 
 /**
  * Construye la aplicación Express sin abrir puertos ni conectar a la BD,
@@ -17,12 +18,12 @@ export function createApp(): Express {
   // Confiar en el proxy inverso (Nginx)
   app.set('trust proxy', 1);
 
-  // Configuración de CORS
-  // Se permite cualquier origen para que funcione con cualquier IP/dominio (según requerimiento)
+  // CORS: solo el frontend configurado (FRONTEND_URL) recibe cabeceras CORS;
+  // cualquier otro origen no recibe ninguna (ni siquiera Allow-Credentials).
   app.use(
-    cors({
-      origin: true,
-      credentials: true,
+    cors((req, callback) => {
+      const allowed = req.headers.origin === env.FRONTEND_URL;
+      callback(null, allowed ? { origin: true, credentials: true } : { origin: false });
     }),
   );
 

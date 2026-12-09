@@ -6,6 +6,10 @@ const envSchema = z.object({
     .string({ error: 'JWT_SECRET es obligatorio' })
     .trim()
     .min(1, 'JWT_SECRET no puede estar vacío'),
+  FRONTEND_URL: z
+    .url({ error: 'FRONTEND_URL debe ser una URL válida (ej. http://localhost:5173)' })
+    // El navegador envía el origen sin barra final; normalizamos para que coincida.
+    .transform((url) => url.replace(/\/+$/, '')),
 });
 
 export type Env = z.infer<typeof envSchema>;
